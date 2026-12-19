@@ -26,15 +26,15 @@
 .ins-role h2 { font-size:17px; margin:16px 0 8px; letter-spacing:-.25px }
 .ins-role p,.ins-explain p { margin:0; line-height:1.6; color:var(--muted); font-size:13px }
 .ins-member,.ins-page .ins-project,.ins-page .ins-event,.ins-rule summary { width:100%; display:grid; align-items:center; gap:12px; border:none; border-top:1px solid var(--line); padding:15px 22px; background:white; color:var(--ink); font-family:inherit; font-size:13px; text-align:left; line-height:1.5 }
-.ins-member { grid-template-columns:1.4fr 1fr 1fr 130px }
+.ins-member { grid-template-columns:minmax(220px,1.3fr) minmax(148px,1fr) minmax(150px,1.35fr) }
 .ins-member strong,.ins-project strong,.ins-event strong { font-weight:600 }
-.ins-member .btn { justify-self:end; font-size:12.5px; height:34px }
-.ins-current { color:var(--brand); justify-self:end; padding-right:8px }
+.ins-current { color:var(--brand); background:var(--pale); padding:2px 8px; font-size:11px; font-weight:500; border-radius:20px }
+.ins-permission svg { color:var(--brand) }
 .ins-page .ins-head { font-weight:500; font-size:12px; color:var(--muted); background:#f8f6f9; padding-block:11px }
 .ins-rule summary { cursor:pointer; list-style:none; grid-template-columns:84px 1fr 129px 20px; min-height:66px }
 .ins-rule summary::-webkit-details-marker { display:none }
 .ins-rule summary:hover,.ins-page button.ins-event:hover,.ins-page button.ins-project:hover { background:#fcf8fe }
-.ins-rule summary > svg,.ins-event > svg,.ins-project > svg { color:var(--muted) }
+.ins-rule summary > svg,.ins-event > svg,.ins-project > svg { color:var(--muted); justify-self:end }
 .ins-rule[open] summary > svg { transform:rotate(180deg) }
 .ins-source,.ins-tag { justify-self:start }
 .ins-source { color:var(--muted) }
@@ -51,7 +51,7 @@
 .ins-event-copy { display:grid; gap:4px; overflow-wrap:anywhere; min-width:0 }
 .ins-event-copy b { color:var(--brand); margin:0 3px; font-weight:600 }
 .ins-event-copy > span + span { color:var(--muted) }
-.ins-event-meta { display:grid; gap:4px; font-size:12px; text-align:right }
+.ins-event-meta { display:grid; gap:4px; font-size:12px; text-align:right; font-variant-numeric:tabular-nums }
 .ins-kpis { grid-template-columns:repeat(4,minmax(0,1fr)) }
 .ins-metric { padding:18px 20px; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:13px; font-size:13px; color:var(--muted); font-weight:500 }
 .ins-metric strong { font-size:25px; font-weight:600; letter-spacing:-.6px; line-height:1.2; color:var(--ink) }
@@ -83,8 +83,8 @@
   .ins-role .ins-square { grid-row:1 / 3 }
   .ins-role h2 { margin:0; font-size:15px }
   .ins-member.ins-head { display:none }
-  .ins-member { grid-template-columns:1fr auto; gap:4px; padding:14px }
-  .ins-member .btn,.ins-member .ins-current { grid-area:1 / 2 / 4 / 3; padding-inline:9px }
+  .ins-member { grid-template-columns:1fr 1fr; gap:6px 12px; padding:14px 16px }
+  .ins-member > div { grid-column:1 / -1; margin-bottom:2px }
   .ins-member > span { font-size:12px }
   .ins-rule summary { grid-template-columns:1fr 20px; gap:8px; padding:16px }
   .ins-source { grid-row:1; grid-column:1 }
@@ -104,6 +104,6 @@
   .ins-ring { margin-block:20px }
   .ins-metric strong { font-size:20px }
   .ins-metric .inline { font-size:12px; align-items:flex-start }
-  .ins-member { grid-template-columns:auto }
-  .ins-member .btn,.ins-member .ins-current { grid-area:auto; justify-self:start; margin-top:7px }
+  .ins-member { grid-template-columns:minmax(0,1fr) }
+  .ins-member > span { margin-left:36px }
 }

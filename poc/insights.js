@@ -3,9 +3,9 @@
 
   const model = window.ReviewModel;
   const roles = {
-    author: ["Solicitante", "git-pull-request", "Acompanha os próprios PRs, trata avisos e solicita exceções."],
-    admin: ["Administrador", "shield-check", "Analisa as justificativas e decide exceções nos projetos que administra."],
-    manager: ["Gestora global", "chart-no-axes-combined", "Consulta o histórico e os indicadores de todos os projetos, sem aprovar exceções."]
+    author: ["Solicitante", "git-pull-request", "Acompanha os próprios PRs, resolve ou ignora avisos e solicita exceções."],
+    admin: ["Administrador", "shield-check", "Analisa os PRs dos projetos que administra e aprova ou recusa pedidos de exceção."],
+    manager: ["Gestora global", "chart-column", "Tem acesso de leitura aos PRs, ao histórico e aos indicadores de todos os projetos."]
   };
   const states = {
     approved: ["Aprovados", "#14a574"],
@@ -22,57 +22,72 @@
   const empty = text => `<div class="ins-empty">${icon("search-x", 26)}<strong>${h(text)}</strong>
     <button type="button" class="btn secondary" data-ins-reset>Limpar filtros</button></div>`;
 
-  function profiles(who) {
+  function profiles(who, scope) {
     const cards = Object.entries(roles).map(([key, [name, glyph, summary]]) => `
       <div class="card ins-role ins-${key}">
         <span class="ins-square">${icon(glyph, 21)}</span>
         <h2>${name}</h2><p>${summary}</p>
       </div>`).join("");
+    const projects = model.projects.filter(p => who.projects.includes(p.id) && (!scope || p.id === scope));
     const members = model.people.map(person => {
       const own = person.id === who.id;
-      const access = person.projects.length === model.projects.length
-        ? "Todos os projetos" : person.projects.map(id => project(id).name).join(", ");
+      if (!own && who.role === "author") return "";
+      const shared = projects.filter(p => person.projects.includes(p.id));
+      if (!shared.length) return "";
+      const access = shared.length === model.projects.length
+        ? "Todos os projetos" : shared.map(p => p.name).join(", ");
       return `<div class="ins-member">
-        <div class="inline">${monogram(person, true)}<strong>${h(person.name)}</strong></div>
-        <span>${roles[person.role][0]}</span>
-        <span class="ins-faded">${h(access)}</span>
-        ${own
-          ? `<span class="ins-current">${icon("check", 16)}Perfil atual</span>`
-          : `<button class="btn secondary" type="button" data-action="switch" data-id="${person.id}" aria-label="Usar perfil de ${h(person.name)}">Usar perfil ${icon("arrow-right", 15)}</button>`}
+        <div class="inline">${monogram(person, true)}<strong>${h(person.name)}</strong>
+          ${own ? '<span class="ins-current">Você</span>' : ""}
+        </div>
+        <span class="inline ins-permission">${icon(roles[person.role][1], 16)}${roles[person.role][0]}</span>
+        <span class="inline ins-faded">${icon(shared.length > 1 ? "layers" : "folder", 16)}${h(access)}</span>
       </div>`;
     }).join("");
-    return heading("Perfis de acesso", "Troque de usuário para ver as mesmas revisões com permissões diferentes.") +
+    return heading("Perfis de acesso", "Permissões de revisão e acesso aos projetos da equipe.") +
       `<div class="ins-role-grid">${cards}</div>
        <section class="card ins-box">
-         <div class="ins-pad">${label("users", "Usuários da demonstração")}</div>
-         <div class="ins-member ins-head"><span>Usuário</span><span>Perfil</span><span>Acesso</span><span></span></div>
+         <div class="ins-pad">${who.role === "author" ? label("user-round", "Meu acesso") : label("users", "Acessos da equipe")}</div>
+         <div class="ins-member ins-head"><span>Usuário</span><span>Perfil</span><span>Projetos</span></div>
          ${members}
-       </section>
-       ${note("A troca de perfil mantém as alterações da simulação. Um solicitante vê apenas os próprios PRs nos projetos a que tem acesso.")}`;
+       </section>`;
   }
 
-  function rules(scope) {
+  function rules(who, scope) {
     const list = [];
-    const keys = ["build", "test", "dependency", "format", "architecture", "missing", "business", "regression", "clarity", "duplicate", "offline"];
-    for (const scenario of keys) {
-      const example = model.create({ id: 0, project: scope || "api", author: "ana", scenario });
-      const c = example.checks.find(c => c.level !== "ok");
+    const projectId = scope || who.projects[0];
+    const checks = {
+      build: "Compilação do projeto",
+      test: "Testes obrigatórios",
+      dependency: "Dependências proibidas",
+      format: "Padrão de indentação",
+      architecture: "Responsabilidade de cada camada",
+      missing: "Cobertura dos cenários de teste",
+      business: "Regras de negócio documentadas",
+      regression: "Risco de regressão",
+      clarity: "Clareza dos nomes",
+      duplicate: "Duplicação de código",
+      offline: "Conclusão da análise"
+    };
+    for (const [scenario, title] of Object.entries(checks)) {
+      const items = model.checksFor(projectId, scenario);
+      const c = items.find(c => c.level !== "ok");
       const effect = { blocked: "Bloqueio", warning: "Aviso", pending: "Pendente" }[c.level];
-      const glyph = { blocked: "octagon-x", warning: "triangle-alert", pending: "clock" }[c.level];
+      const glyph = { blocked: "octagon-x", warning: "triangle-alert", pending: "clock-3" }[c.level];
       list.push(`<details class="ins-rule" data-ins-origin="${c.source}">
         <summary>
-          <span class="ins-source">${icon(c.source === "CI" ? "workflow" : "sparkles", 16)} ${c.source}</span>
-          <span class="ins-rule-name"><strong>${h(c.title)}</strong><span>${h(c.rule)}</span></span>
+          <span class="ins-source">${icon(c.source === "CI" ? "workflow" : "file-search", 16)} ${c.source}</span>
+          <span class="ins-rule-name"><strong>${h(title)}</strong>${c.rule !== c.source ? `<span>${h(c.rule)}</span>` : ""}</span>
           <span class="ins-tag ins-${c.level}">${icon(glyph, 14)} ${effect}</span>
           ${icon("chevron-down", 16)}
         </summary>
         <div class="ins-explain">
-          <p><strong>Exemplo</strong>${h(c.detail)}</p>
-          <p><strong>Como resolver</strong>${h(c.suggestion)}</p>
+          <p><strong>Ocorrência</strong>${h(c.detail)}</p>
+          <p><strong>Ação recomendada</strong>${h(c.suggestion)}</p>
         </div>
       </details>`);
     }
-    return heading("Regras de revisão", "Abra uma regra para consultar um exemplo e saber como resolver a pendência.") +
+    return heading("Regras de revisão", "Como a CI e a IA avaliam as mudanças antes da aprovação dos PRs.") +
       `<section class="card ins-box">
         <div class="ins-toolbar">${label("list-checks", "Verificações da CI e da IA")}
           ${dropdown("origin", "Origem da revisão", [["", "Todas as origens"], ["CI", "CI"], ["IA", "IA"]])}
@@ -84,20 +99,20 @@
 
   const normalize = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function historyPage() {
-    return heading("Histórico", "Confira quem tomou cada decisão e quando ela ocorreu.") +
+    return heading("Histórico", "Revisões, decisões e notificações dos projetos selecionados.") +
       `<section class="card ins-box">
         <div class="ins-toolbar">
           <label class="ins-search">${icon("search", 17)}
-            <input type="search" name="query" placeholder="Buscar por PR, projeto ou pessoa" aria-label="Buscar eventos">
+            <input type="search" name="query" placeholder="PR, commit, projeto ou pessoa" aria-label="Buscar eventos">
           </label>
-          ${dropdown("events", "Tipo de evento", [["", "Todos os eventos"], ["exception", "Exceções"], ["email", "E-mails simulados"], ["approval", "Aprovações de PR"], ["warning", "Avisos ignorados"]])}
+          ${dropdown("events", "Tipo de evento", [["", "Todos os eventos"], ["review", "Revisões e commits"], ["exception", "Exceções"], ["email", "E-mails"], ["approval", "Aprovações de PR"], ["warning", "Avisos ignorados"]])}
         </div>
         <div data-ins-results>${results({})}</div>
       </section>`;
   }
 
   function eventCategory(text) {
-    if (text.startsWith("E-mail simulado")) return "email";
+    if (text.startsWith("E-mail")) return "email";
     if (/^(Solicitou uma|Aprovou a|Recusou a) exceção/.test(text)) return "exception";
     if (text.startsWith("PR aprovado automaticamente")) return "approval";
     if (text.startsWith("Ignorou o aviso")) return "warning";
@@ -117,7 +132,8 @@
     const events = selected.slice(0, limit).map(({ pr, event }) => {
       const person = event.actor === "system" ? null : user(event.actor);
       const category = eventCategory(event.text);
-      const glyph = { approval: "circle-check", email: "mail", review: "workflow" }[category] || "activity";
+      const glyph = { approval: "circle-check", email: "mail", exception: "shield-alert", warning: "triangle-alert",
+        review: event.text.startsWith("IA") ? "file-search" : "workflow" }[category];
       const avatar = person ? monogram(person, true) : `<span class="ins-auto ins-${category}">${icon(glyph, 16)}</span>`;
       return `<button type="button" class="ins-event" data-action="open-history" data-id="${pr.id}">
         ${avatar}
@@ -136,7 +152,7 @@
   function metricsPage(who, scope) {
     const projects = model.projects.filter(p => who.projects.includes(p.id) && (!scope || p.id === scope));
     const values = field => Array.from(new Set(projects.map(p => p[field]))).map(value => [value, value]);
-    return heading("Indicadores", "Acompanhe a situação atual dos PRs atualizados no período selecionado.") +
+    return heading("Indicadores", "Situação dos PRs com atividade no período selecionado.") +
       `<div class="ins-toolbar ins-filterbar">
         ${dropdown("platform", "Plataforma", [["", "Todas as plataformas"], ...values("platform")])}
         ${dropdown("pipeline", "Local da pipeline", [["", "Todas as pipelines"], ...values("pipeline")])}
@@ -171,7 +187,7 @@
     const kpis = [
       ["git-pull-request", "PRs no período", prs.length],
       ["timer", "Tempo médio até aprovação", average],
-      ["mail", "Avisos ignorados", events.filter(e => eventCategory(e.text) === "warning").length],
+      ["triangle-alert", "Avisos ignorados", events.filter(e => eventCategory(e.text) === "warning").length],
       ["shield-check", "Exceções aprovadas", events.filter(e => e.text.startsWith("Aprovou a exceção")).length]
     ].map(([glyph, title, total]) => `<div class="card ins-metric">
       <span class="inline">${icon(glyph, 17)}${title}</span><strong>${total}</strong>
@@ -200,7 +216,7 @@
     return `<div class="ins-kpis">${kpis}</div>
       <div class="ins-breakdown">
         <section class="card ins-box ins-distribution">
-          ${label("chart-no-axes-column", "Situação dos PRs")}
+          ${label("chart-column", "Situação dos PRs")}
           <div class="ins-ring" style="background:conic-gradient(${segments.join(",")})">
             <div><strong>${Math.round(100 * approved.length / prs.length)}%</strong><span>aprovados</span></div>
           </div>${legend}
@@ -257,8 +273,8 @@
     activeView = view;
     limit = 20;
     let content;
-    if (view === "roles") content = profiles(who);
-    else if (view === "rules") content = rules(scope);
+    if (view === "roles") content = profiles(who, scope);
+    else if (view === "rules") content = rules(who, scope);
     else content = view === "metrics" ? metricsPage(who, scope) : historyPage();
     return `<div class="ins-page">${content}</div>`;
   };

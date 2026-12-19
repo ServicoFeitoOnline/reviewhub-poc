@@ -1,4 +1,4 @@
-// Dados fictícios para a demonstração. Nenhuma operação acessa serviços externos.
+// Modelo local de revisões. Nenhuma operação acessa serviços externos.
 (() => {
   "use strict";
 
@@ -19,22 +19,21 @@
   ];
 
   const scenarios = [
-    ["clean", "Aprovação automática", "As verificações passam e o PR segue sem intervenção.", "Atualizar resumo do pedido"],
-    ["test", "Teste obrigatório falhou", "A CI identifica um desconto indevido em uma compra de R$ 500.", "Revisar limite da promoção"],
-    ["missing", "Teste unitário ausente", "Os testes passam, mas a IA identifica um cenário sem cobertura.", "Validar desconto no carrinho"],
-    ["architecture", "Regra de arquitetura", "A IA aponta um cálculo fora da camada prevista pelo projeto.", "Ajustar cálculo de desconto progressivo"],
-    ["format", "Formatação", "A CI sinaliza uma linha fora do padrão de indentação.", "Ajustar exibição do total do pedido"],
-    ["business", "Regra de negócio", "A IA pede confirmação sobre a mudança de 10% para 15%.", "Atualizar percentual da campanha"],
-    ["offline", "Análise interrompida", "O serviço de análise está indisponível e a revisão precisa ser repetida.", "Atualizar dados do cliente"],
-    ["mixed", "Bloqueio e aviso", "A CI encontra uma dependência proibida e a IA sugere mais um teste.", "Calcular descontos por faixa de preço"],
-    ["dependency", "Dependência proibida", "A CI encontra uma biblioteca na lista de restrições do projeto.", "Importar pedidos por planilha"],
-    ["regression", "Possível regressão", "A IA identifica um risco para os cupons já aplicados.", "Recalcular total após alterar quantidades"],
-    ["clarity", "Legibilidade", "A IA sugere um nome que explica melhor o cálculo.", "Revisar cálculo do frete"],
-    ["duplicate", "Código duplicado", "A IA identifica duas rotinas com a mesma lógica.", "Padronizar validação de CPF"],
-    ["build", "Erro de compilação", "A CI detecta uma referência a um arquivo que não existe.", "Reorganizar arquivos de pedidos"]
-  ].map(([id, title, description, prTitle]) => ({ id, title, description, prTitle }));
+    ["clean", "Atualizar resumo do pedido", "feat/resumo-do-pedido", "ana"],
+    ["test", "Revisar limite da promoção", "fix/limite-da-promocao", "bruno"],
+    ["missing", "Validar desconto no carrinho", "feat/desconto-no-carrinho", "bruno"],
+    ["architecture", "Ajustar cálculo de desconto progressivo", "feat/desconto-progressivo", "ana"],
+    ["format", "Ajustar exibição do total do pedido", "fix/exibicao-do-total", "ana"],
+    ["business", "Atualizar percentual da campanha", "feat/percentual-da-campanha", "bruno"],
+    ["offline", "Atualizar dados do cliente", "feat/dados-do-cliente", "ana"],
+    ["mixed", "Calcular descontos por faixa de preço", "feat/descontos-por-faixa", "ana"],
+    ["dependency", "Importar pedidos por planilha", "feat/importacao-de-pedidos", "bruno"],
+    ["regression", "Recalcular total após alterar quantidades", "fix/total-por-quantidade", "bruno"],
+    ["clarity", "Revisar cálculo do frete", "refactor/calculo-do-frete", "ana"],
+    ["duplicate", "Padronizar validação de CPF", "refactor/validacao-cpf", "bruno"],
+    ["build", "Reorganizar arquivos de pedidos", "refactor/estrutura-de-pedidos", "ana"]
+  ].map(([id, prTitle, branch, author]) => ({ id, prTitle, branch, author }));
 
-  // O mesmo cenário pode ser apresentado em projetos com linguagens diferentes.
   const files = {
     api: ["PedidosController.cs", "Pedido.cs", "PedidoTests.cs", "Consultivo.csproj"],
     portal: ["carrinho.component.ts", "pedido.service.ts", "pedido.service.spec.ts", "package.json"],
@@ -120,19 +119,19 @@
     }
   }
 
-  function create({ id, title, project, author, scenario }, time = Date.now()) {
-    const example = scenarios.find(s => s.id === scenario);
+  function create({ id, title, project, author, scenario, branch }, time = Date.now()) {
+    const selected = scenarios.find(s => s.id === scenario);
     const owner = people.find(u => u.id === author);
-    if (!example || !owner?.projects.includes(project) || owner.role !== "author") {
-      throw new Error("Escolha um projeto, um solicitante e um cenário válidos.");
+    if (!selected || !owner?.projects.includes(project) || owner.role !== "author") {
+      throw new Error("Escolha um projeto, um solicitante e uma branch válidos.");
     }
-    const name = title?.trim() || example.prTitle;
+    const name = title?.trim() || selected.prTitle;
     const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/[^a-z0-9]+/g, "-").slice(0, 50).replace(/^-|-$/g, "");
     const sha = newSha();
     const created = time - 12000;
     const pr = {
-      id, title: name, project, author, branch: "feat/" + (slug || "pr-" + id),
+      id, title: name, project, author, branch: branch || "feat/" + (slug || "pr-" + id),
       sha, created, updated: time, scenario, checks: checksFor(project, scenario),
       history: [{ time: created, actor: author, text: `Abriu o PR #${id} no commit ${sha}.` }]
     };
@@ -173,7 +172,7 @@
       finding.resolution = "ignored";
       finding.reason = note;
       log("Ignorou o aviso");
-      record(`E-mail simulado ao líder técnico. ${user.name} ignorou “${finding.title}” no PR #${pr.id}, commit ${pr.sha}.`, "system");
+      record(`E-mail ao líder técnico registrado. ${user.name} ignorou “${finding.title}” no PR #${pr.id}, commit ${pr.sha}.`, "system");
     } else if (action === "request" && finding?.level === "blocked" && (!finding.resolution || finding.resolution === "rejected")) {
       if (!note) throw new Error("Informe o motivo do pedido de exceção.");
       finding.resolution = "requested";
@@ -238,5 +237,5 @@
     });
   }
 
-  window.ReviewModel = { projects, people, scenarios, seed, create, status, act };
+  window.ReviewModel = { projects, people, scenarios, checksFor, seed, create, status, act };
 })();

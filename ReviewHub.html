@@ -33,8 +33,8 @@ button:disabled{cursor:default;opacity:.42}
 :focus-visible{outline:3px solid #c799dc;outline-offset:2px}
 button:active:not(:disabled){transform:translateY(1px)}
 .icon{display:inline-block;flex:none;vertical-align:middle}
-.inline,.actions,.btn,.ic,.selector,.demo-badge,.brand,.nav-item,.guide-head,.reset-btn,.back,.detail-title,.detail-meta,.tabs,.tabs button,.check-head,.summary-row,.mode-note,.demo-jump,.opt,.option,.progress-steps>div,.guide-list button,.event,.note,.example,.guidance,.filename{display:flex;align-items:center;gap:8px}
-.inline,.btn,.ic,.note,.filename,.example{display:inline-flex}
+.inline,.actions,.btn,.ic,.selector,.brand,.nav-item,.back,.detail-title,.detail-meta,.tabs,.tabs button,.check-head,.summary-row,.opt,.option,.progress-steps>div,.event,.note,.guidance,.filename{display:flex;align-items:center;gap:8px}
+.inline,.btn,.ic,.note,.filename{display:inline-flex}
 .grow{flex:1}
 h1,h2,h3,h4,.subject,.comment b{font-weight:600;letter-spacing:-.018em}
 h1{font-size:clamp(27px,2.1vw,32px);letter-spacing:-.028em;line-height:1.28;font-weight:500;color:var(--secondary)}
@@ -46,12 +46,12 @@ strong,b{font-weight:600}
 .card,.stat{border:1px solid var(--line);border-radius:10px;background:white;box-shadow:var(--shadow)}
 .btn{font-size:13px;font-weight:600;height:39px;padding:0 15px;justify-content:center;border-radius:6px;white-space:nowrap;letter-spacing:-.01em}
 .secondary,.danger-outline{background:white;border:1px solid #e2dde5;box-shadow:0 1px 2px #12193606;color:#514b54}
-.secondary:hover,.selector:hover,.ic:hover,.reset-btn:hover,.back:hover{background:#f6f2f7;color:var(--ink)}
+.secondary:hover,.selector:hover,.ic:hover,.back:hover{background:#f6f2f7;color:var(--ink)}
 .primary{background:var(--brand);color:white;box-shadow:0 2px 5px #60297c1a}
 .primary:hover{background:#53266e;box-shadow:0 4px 10px #64318422}
 .primary .icon{stroke-width:2.1}
-.link,.example,.on{color:var(--brand)}
-.link:hover,.example:hover,.on{background:var(--pale)}
+.link,.on{color:var(--brand)}
+.link:hover,.on{background:var(--pale)}
 .positive{background:#0a9068;color:white}.positive:hover{background:#087452}
 .danger-outline{color:#c8334a;border-color:#efc1cb}.danger-outline:hover{background:#fff2f3}
 .destructive{color:white;background:#d13652}.destructive:hover{background:#ae223c}
@@ -73,18 +73,11 @@ strong,b{font-weight:600}
 .picon svg{stroke-width:2}
 .p-api{background:#f3eaf9;color:#743f93}.p-portal{background:#ffebe1;color:#c94d22}
 .p-pedidos{background:#f8e8f0;color:#9d466e}.p-mobile{background:#e8f5f2;color:#267f73}
-.aside-bottom{margin-top:auto;padding:24px 4px 17px}
-.guide-box{display:block;width:100%;position:relative;overflow:hidden;border-radius:9px;text-align:left;background:var(--pale);padding:15px;color:var(--brand)}
-.guide-box:hover{background:#ebddf2}
-.guide-head{font-weight:600;font-size:13px;gap:7px}
-.guide-box span+span{display:block;font-size:12px;line-height:1.55;margin-top:8px;color:#74617f;max-width:165px}
-.guide-box .out{position:absolute;top:16px;right:13px;color:var(--brand)}
-.reset-btn{margin-top:10px;justify-content:center;gap:9px;min-height:35px;font-size:12px;font-weight:500;color:#746c77;width:100%;border-radius:9px}
 #shell{margin-left:var(--sidebar)}
 .shade{display:none}
 header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;height:var(--top);background:var(--banner);padding:0 var(--gap) 0 0;color:white;box-shadow:0 2px 10px rgb(76 20 66 / 11%)}
 header button,header .icon,header .identity small{color:white}
-header .ic:hover,header .selector:hover,.demo-badge:hover{background:#ffffff28;color:white}
+header .ic:hover,header .selector:hover{background:#ffffff28;color:white}
 header :focus-visible{outline-color:white}
 .sep{width:1px;height:23px;background:#ffffff4a}
 .selector{padding:6px;border-radius:6px;gap:10px;text-align:left}
@@ -93,8 +86,7 @@ header :focus-visible{outline-color:white}
 .menu{margin-left:7px}
 .person{gap:10px;margin-right:-6px}.person>.icon{margin-left:6px}
 .identity strong,.identity small{display:block}.identity strong{font-weight:600;font-size:13px}.identity small{font-size:11.5px;opacity:.94}
-.demo-badge{color:white;border:1px solid #ffffff56;border-radius:20px;padding:6px 12px;font-size:11.5px;font-weight:500;gap:7px}
-.demo-badge i,.pill i,.bell i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill i,.bell i{width:6px;height:6px;border-radius:50%;background:currentColor}
 .bell i{position:absolute;top:5px;right:6px;background:#ff8767;outline:2px solid #73327b}
 .avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:#713c8e;background:#f4edf8;font-size:12px;font-weight:700;flex:none;letter-spacing:-.01em}
 .avatar.small{width:28px;height:28px;font-size:10.5px}
@@ -184,15 +176,21 @@ main{max-width:1600px;margin:0 auto;padding:28px var(--gap) 40px}
 .check-head h3{margin-top:5px}
 .eyebrow{font-size:11.5px;color:var(--muted);font-weight:500}
 .finding,.tl,.summary{padding:23px 24px}
-.finding{margin-bottom:16px}.status-square{width:38px;height:38px;border-radius:11px}
+.finding{margin-bottom:16px}.status-square{width:38px;height:38px;border-radius:9px;color:var(--dark)}
+.check-head .pill{flex:none}
 .check-content{margin:14px 0 0 50px}
-.check-content p,.tl p,.summary p,.dlg-content p,.scenario-copy{color:#595260;line-height:1.65;font-size:13.5px;overflow-wrap:anywhere}
-.filename{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;padding:5px 9px;border-radius:6px;background:#f7f4f8;color:#593569;margin-bottom:12px;overflow-wrap:anywhere}
+.check-content p,.tl p,.summary p,.dlg-content p{color:#595260;line-height:1.65;font-size:13.5px;overflow-wrap:anywhere}
+.filename{max-width:100%;gap:7px;font-size:12px;color:var(--muted);margin-bottom:12px;overflow-wrap:anywhere}
+.filename .icon{color:var(--brand)}
+.filename code,.branch-info code,#branch{font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace;color:#44394a}
+.filename span{border-left:1px solid #d9d3dd;padding-left:9px;margin-left:2px;font-size:11.5px;white-space:nowrap}
 .guidance,.comment{align-items:flex-start;gap:10px;background:#f7f2fa;color:#643184;padding:15px;margin-top:16px;font-size:13px;border-radius:10px}
+.guidance{border-radius:6px;border-left:3px solid #9765ad;padding:14px 16px;gap:11px}
+.guidance .icon{margin-top:1px}
 .guidance p,.comment p{margin-top:4px;font-size:13px}.comment{background:#f7f6f7;color:var(--ink)}
-.check-content .actions,.demo-jump{margin-top:21px;flex-wrap:wrap}
-.note,.demo-jump span,.mode-note{font-size:12px;color:var(--muted);line-height:1.55}
-.mode-note,.note{align-items:flex-start;margin-top:16px;padding:0 4px}.mode-note svg{margin-top:2px}
+.check-content .actions{margin-top:21px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--muted);line-height:1.55}
+.note{align-items:flex-start;margin-top:16px;padding:0 4px}
 .summary p{border-bottom:1px solid var(--line);padding:10px 0 17px;margin-bottom:13px;font-size:13px}
 .summary-row{padding:9px 0;gap:12px;justify-content:space-between;font-size:12px;color:var(--muted);flex-wrap:wrap}
 .summary-row strong{display:flex;gap:7px;align-items:center;color:#4a4251;font-weight:500}
@@ -203,32 +201,32 @@ main{max-width:1600px;margin:0 auto;padding:28px var(--gap) 40px}
 .popover{position:fixed;z-index:45;background:#fff;border-radius:13px;box-shadow:0 12px 38px #36313720,0 3px 7px #3631370a;border:1px solid var(--line);max-height:calc(100dvh - 95px);overflow:auto;padding:7px}
 .popover h4{font-size:13px;padding:10px 12px 13px;border-bottom:1px solid var(--line);margin-bottom:5px}
 .option{padding:10px 11px;text-align:left;gap:12px;border-radius:8px;width:100%;font-size:13px}
-.option:hover,.guide-list button:hover{background:#f9f5fa}
+.option:hover{background:#f9f5fa}
 .option span:not(.avatar,.picon){flex:1;overflow-wrap:anywhere}.option small{display:block;margin-top:3px}.option>.icon{color:var(--brand)}
+.account-info{display:flex;align-items:center;gap:12px;padding:9px 11px 15px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:13px}
+.account-info small{display:block;margin-top:2px}
 .nothing{padding:18px;font-size:13px;color:var(--muted)}
 dialog{border:0;border-radius:19px;color:var(--ink);padding:0;width:min(475px,calc(100% - 30px));box-shadow:0 28px 90px #34173d33;max-height:93vh;max-height:93dvh}
-dialog.simulate{width:min(540px,calc(100% - 30px))}
+dialog.new-review{width:min(540px,calc(100% - 30px))}
 dialog::backdrop{background:#28193293;backdrop-filter:blur(3px)}
 body:has(dialog[open]){overflow:hidden}
 .dlg-head,.dlg-actions{display:flex;gap:9px;align-items:center;padding:22px 25px 0}
 .dlg-head{justify-content:space-between}.dlg-head h2{font-weight:700;letter-spacing:-.035em}.dlg-head button{margin-right:-5px}
 .dlg-content{padding:14px 25px 23px}.dlg-content p.intro{color:var(--muted);margin:0 0 16px}.dlg-content p.intro:last-child{margin:0}
-.dlg-content .mode-note{font-size:12px;padding:0}
 .dlg-actions{border-top:1px solid var(--line);padding:17px 25px 20px;justify-content:flex-end}
 .field{display:block;margin-top:17px}
 .field:first-child{margin-top:0}
 .field>span:first-child{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
 .field select,.field input{height:43px}.field textarea{height:100px;resize:vertical;padding-block:10px;line-height:1.55}
-.two-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.two-fields .field{min-width:0;margin:15px 0 0}
-.dlg-content .scenario-copy,.ref{background:#f7f1fa;border-radius:9px;font-size:13px;padding:12px 15px;line-height:1.5;color:#643184;margin-top:11px;overflow-wrap:anywhere}
+.ref{background:#f7f1fa;border-radius:9px;font-size:13px;padding:12px 15px;line-height:1.5;color:#643184;margin-top:11px;overflow-wrap:anywhere}
+.branch-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:12px;color:var(--muted);margin-top:10px}
+.branch-info .platform{width:17px;height:17px}
+.branch-info .avatar{height:22px;width:22px;font-size:9px}
+.branch-info code{border-radius:4px;background:#f5f2f6;padding:2px 5px}
 .ref small{display:block;margin-top:4px}
-.example{margin-top:4px;font-size:12px;font-weight:600;padding:6px 8px;border-radius:6px}
 .progress-steps>div{padding:10px 0;gap:10px;font-size:14px}.progress-steps{margin-bottom:18px}.progress-steps .icon{color:var(--muted)}.progress-steps .ok{color:#159b70}
 .spin{animation:spin 1s linear infinite;color:var(--brand)!important}
 @keyframes spin{to{transform:rotate(360deg)}}
-.guide-list button{width:100%;text-align:left;padding:13px 6px;gap:12px;border-top:1px solid var(--line)}
-.guide-list em{font-style:normal;color:var(--brand);background:var(--pale);padding:7px;border-radius:8px;font-size:12px;font-weight:600}.guide-list button span{flex:1}.guide-list button b{font-size:13.5px}.guide-list button small{display:block;margin-top:3px}
 #toasts{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);display:flex;z-index:99;pointer-events:none;width:max-content;max-width:92vw}
 .toast{display:flex;gap:12px;align-items:center;padding:15px 20px;border-radius:11px;background:var(--ink);color:#fff;font-size:13.5px;box-shadow:0 10px 28px #10183e23}.toast svg{color:#6eeec4}.toast.blocked svg{color:#ffa4a8}
 @media(min-width:1001px){
@@ -236,7 +234,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-height:840px){
  .nav-item{min-height:37px}.nav-item.proj{min-height:34px}.nav-title{margin:16px 0 8px}.nav-title.split{margin-top:15px;padding-top:15px}
- :root{--top:66px}.aside-bottom{padding-top:15px;padding-bottom:8px}.guide-box{padding-block:13px}.guide-box span+span{display:none}
+ :root{--top:66px}
 }
 @media(max-width:1270px){
  :root{--sidebar:221px;--gap:25px}.stats{gap:12px}.stat{padding:13px 15px 11px}.spark{right:15px}.nav-item{font-size:13px}.nav-item.proj{font-size:12.5px;padding-inline:9px}
@@ -252,9 +250,6 @@ body:has(dialog[open]){overflow:hidden}
  :root{--sidebar:235px;--gap:22px}
  #sidebar{display:none}#shell{margin:0}.menu-open #sidebar{display:flex}.menu-open .shade{display:block;background:#2e203266;position:fixed;inset:var(--top) 0 0 0;z-index:18}
  main{padding-top:24px}header{gap:10px}:root{--top:66px}.brand{width:auto;padding-left:20px}.brand img{width:73px}
-}
-@media(max-width:950px){
- .demo-badge{display:none}
 }
 @media(max-width:800px){
  .detail-layout{grid-template-columns:1fr}.detail-title h1{font-size:22px}
@@ -275,8 +270,8 @@ body:has(dialog[open]){overflow:hidden}
  .prs td:nth-child(5),.prs th:nth-child(5){width:111px;padding-left:0;padding-right:10px;text-align:right}.pill{font-size:10.5px;padding:5px 8px;gap:4px}.pill i{width:5px;height:5px}
  .pr-name{gap:9px;align-items:flex-start}.pr-name .platform{width:17px;height:17px}.subject{font-size:12px;overflow-wrap:anywhere}.meta{gap:4px;font-size:10.5px;flex-wrap:wrap}.prs td:first-child{padding:13px 9px 13px 12px}
  .paginator{font-size:10.5px;padding:12px}.paginator>div{gap:2px}.pg{min-width:24px;min-height:25px}
- .actions{flex-wrap:wrap}.finding .actions .btn{flex:1}.check-head h3{font-size:15px}.status-square{display:none}.check-head .grow{display:none}.demo-jump{gap:8px}.finding,.tl,.summary{padding:17px}
- .two-fields{display:block}.dlg-head,.dlg-content,.dlg-actions{padding-inline:17px}.dlg-actions{flex-wrap:wrap;gap:6px}.dlg-actions .btn{padding-inline:10px;font-size:12px}.dlg-head h2{font-size:19px}
+ .actions{flex-wrap:wrap}.finding .actions .btn{flex:1}.check-head h3{font-size:15px}.status-square{display:none}.check-head .grow{display:none}.finding,.tl,.summary{padding:17px}
+ .dlg-head,.dlg-content,.dlg-actions{padding-inline:17px}.dlg-actions{flex-wrap:wrap;gap:6px}.dlg-actions .btn{padding-inline:10px;font-size:12px}.dlg-head h2{font-size:19px}
 }
 @media(max-width:740px) and (min-width:656px){
  .stat-title>span{display:none}.stat{padding-inline:10px}
@@ -314,15 +309,15 @@ body:has(dialog[open]){overflow:hidden}
 .ins-role h2 { font-size:17px; margin:16px 0 8px; letter-spacing:-.25px }
 .ins-role p,.ins-explain p { margin:0; line-height:1.6; color:var(--muted); font-size:13px }
 .ins-member,.ins-page .ins-project,.ins-page .ins-event,.ins-rule summary { width:100%; display:grid; align-items:center; gap:12px; border:none; border-top:1px solid var(--line); padding:15px 22px; background:white; color:var(--ink); font-family:inherit; font-size:13px; text-align:left; line-height:1.5 }
-.ins-member { grid-template-columns:1.4fr 1fr 1fr 130px }
+.ins-member { grid-template-columns:minmax(220px,1.3fr) minmax(148px,1fr) minmax(150px,1.35fr) }
 .ins-member strong,.ins-project strong,.ins-event strong { font-weight:600 }
-.ins-member .btn { justify-self:end; font-size:12.5px; height:34px }
-.ins-current { color:var(--brand); justify-self:end; padding-right:8px }
+.ins-current { color:var(--brand); background:var(--pale); padding:2px 8px; font-size:11px; font-weight:500; border-radius:20px }
+.ins-permission svg { color:var(--brand) }
 .ins-page .ins-head { font-weight:500; font-size:12px; color:var(--muted); background:#f8f6f9; padding-block:11px }
 .ins-rule summary { cursor:pointer; list-style:none; grid-template-columns:84px 1fr 129px 20px; min-height:66px }
 .ins-rule summary::-webkit-details-marker { display:none }
 .ins-rule summary:hover,.ins-page button.ins-event:hover,.ins-page button.ins-project:hover { background:#fcf8fe }
-.ins-rule summary > svg,.ins-event > svg,.ins-project > svg { color:var(--muted) }
+.ins-rule summary > svg,.ins-event > svg,.ins-project > svg { color:var(--muted); justify-self:end }
 .ins-rule[open] summary > svg { transform:rotate(180deg) }
 .ins-source,.ins-tag { justify-self:start }
 .ins-source { color:var(--muted) }
@@ -339,7 +334,7 @@ body:has(dialog[open]){overflow:hidden}
 .ins-event-copy { display:grid; gap:4px; overflow-wrap:anywhere; min-width:0 }
 .ins-event-copy b { color:var(--brand); margin:0 3px; font-weight:600 }
 .ins-event-copy > span + span { color:var(--muted) }
-.ins-event-meta { display:grid; gap:4px; font-size:12px; text-align:right }
+.ins-event-meta { display:grid; gap:4px; font-size:12px; text-align:right; font-variant-numeric:tabular-nums }
 .ins-kpis { grid-template-columns:repeat(4,minmax(0,1fr)) }
 .ins-metric { padding:18px 20px; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:13px; font-size:13px; color:var(--muted); font-weight:500 }
 .ins-metric strong { font-size:25px; font-weight:600; letter-spacing:-.6px; line-height:1.2; color:var(--ink) }
@@ -371,8 +366,8 @@ body:has(dialog[open]){overflow:hidden}
   .ins-role .ins-square { grid-row:1 / 3 }
   .ins-role h2 { margin:0; font-size:15px }
   .ins-member.ins-head { display:none }
-  .ins-member { grid-template-columns:1fr auto; gap:4px; padding:14px }
-  .ins-member .btn,.ins-member .ins-current { grid-area:1 / 2 / 4 / 3; padding-inline:9px }
+  .ins-member { grid-template-columns:1fr 1fr; gap:6px 12px; padding:14px 16px }
+  .ins-member > div { grid-column:1 / -1; margin-bottom:2px }
   .ins-member > span { font-size:12px }
   .ins-rule summary { grid-template-columns:1fr 20px; gap:8px; padding:16px }
   .ins-source { grid-row:1; grid-column:1 }
@@ -392,8 +387,8 @@ body:has(dialog[open]){overflow:hidden}
   .ins-ring { margin-block:20px }
   .ins-metric strong { font-size:20px }
   .ins-metric .inline { font-size:12px; align-items:flex-start }
-  .ins-member { grid-template-columns:auto }
-  .ins-member .btn,.ins-member .ins-current { grid-area:auto; justify-self:start; margin-top:7px }
+  .ins-member { grid-template-columns:minmax(0,1fr) }
+  .ins-member > span { margin-left:36px }
 }
 
 </style>
@@ -403,7 +398,7 @@ body:has(dialog[open]){overflow:hidden}
   <div id="popup"></div>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
   <div id="toasts" role="status" aria-live="polite"></div>
-  <noscript>Ative o JavaScript para usar a demonstração.</noscript>
+  <noscript>Ative o JavaScript para acessar o ReviewHub.</noscript>
 <script>
 /* Lucide, ISC license. See lucide-LICENSE.txt */
 window.ReviewIcons = {
@@ -431,7 +426,6 @@ window.ReviewIcons = {
  "circle-x": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m15 9-6 6\" /> <path d=\"m9 9 6 6\" />",
  "octagon-x": "<path d=\"m15 9-6 6\" /> <path d=\"M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z\" /> <path d=\"m9 9 6 6\" />",
  "circle-help": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /> <path d=\"M12 17h.01\" />",
- "circle-play": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polygon points=\"10 8 16 12 10 16 10 8\" />",
  "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />",
  "menu": "<line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\" /> <line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\" /> <line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\" />",
  "mail": "<rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" /> <path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\" />",
@@ -461,8 +455,6 @@ window.ReviewIcons = {
  "folder": "<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\" />",
  "folder-code": "<path d=\"M10 10.5 8 13l2 2.5\" /> <path d=\"m14 10.5 2 2.5-2 2.5\" /> <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z\" />",
  "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />",
- "bot": "<path d=\"M12 8V4H8\" /> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" /> <path d=\"M2 14h2\" /> <path d=\"M20 14h2\" /> <path d=\"M15 13v2\" /> <path d=\"M9 13v2\" />",
- "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />",
  "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />",
  "circle-dashed": "<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\" /> <path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\" /> <path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\" /> <path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\" /> <path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\" /> <path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\" /> <path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\" /> <path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\" />",
  "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />",
@@ -511,17 +503,12 @@ window.ReviewIcons = {
  "toggle-left": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"6\" ry=\"6\" /> <circle cx=\"8\" cy=\"12\" r=\"2\" />",
  "toggle-right": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"6\" ry=\"6\" /> <circle cx=\"16\" cy=\"12\" r=\"2\" />",
  "route": "<circle cx=\"6\" cy=\"19\" r=\"3\" /> <path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\" /> <circle cx=\"18\" cy=\"5\" r=\"3\" />",
- "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />",
- "monitor-play": "<path d=\"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z\" /> <path d=\"M12 17v4\" /> <path d=\"M8 21h8\" /> <rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\" />",
- "mouse-pointer-click": "<path d=\"M14 4.1 12 6\" /> <path d=\"m5.1 8-2.9-.8\" /> <path d=\"m6 12-1.9 2\" /> <path d=\"M7.2 2.2 8 5.1\" /> <path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\" />",
  "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />",
  "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /> <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />",
  "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />",
  "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />",
  "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />",
  "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\" /> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\" /> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\" /> <path d=\"m2 2 20 20\" />",
- "brain-circuit": "<path d=\"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z\" /> <path d=\"M9 13a4.5 4.5 0 0 0 3-4\" /> <path d=\"M6.003 5.125A3 3 0 0 0 6.401 6.5\" /> <path d=\"M3.477 10.896a4 4 0 0 1 .585-.396\" /> <path d=\"M6 18a4 4 0 0 1-1.967-.516\" /> <path d=\"M12 13h4\" /> <path d=\"M12 18h6a2 2 0 0 1 2 2v1\" /> <path d=\"M12 8h8\" /> <path d=\"M16 8V5a2 2 0 0 1 2-2\" /> <circle cx=\"16\" cy=\"13\" r=\".5\" /> <circle cx=\"18\" cy=\"3\" r=\".5\" /> <circle cx=\"20\" cy=\"21\" r=\".5\" /> <circle cx=\"20\" cy=\"8\" r=\".5\" />",
- "wand-sparkles": "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\" /> <path d=\"m14 7 3 3\" /> <path d=\"M5 6v4\" /> <path d=\"M19 14v4\" /> <path d=\"M10 2v2\" /> <path d=\"M7 8H3\" /> <path d=\"M21 16h-4\" /> <path d=\"M11 3H9\" />",
  "corner-down-right": "<polyline points=\"15 10 20 15 15 20\" /> <path d=\"M4 4v7a4 4 0 0 0 4 4h12\" />",
  "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />",
  "ruler": "<path d=\"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z\" /> <path d=\"m14.5 12.5 2-2\" /> <path d=\"m11.5 9.5 2-2\" /> <path d=\"m8.5 6.5 2-2\" /> <path d=\"m17.5 15.5 2-2\" />",
@@ -535,10 +522,14 @@ window.ReviewIcons = {
  "refresh-ccw": "<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\" /> <path d=\"M16 16h5v5\" />",
  "user-round-cog": "<path d=\"M2 21a8 8 0 0 1 10.434-7.62\" /> <circle cx=\"10\" cy=\"8\" r=\"5\" /> <circle cx=\"18\" cy=\"18\" r=\"3\" /> <path d=\"m19.5 14.3-.4.9\" /> <path d=\"m16.9 20.8-.4.9\" /> <path d=\"m21.7 19.5-.9-.4\" /> <path d=\"m15.2 16.9-.9-.4\" /> <path d=\"m21.7 16.5-.9.4\" /> <path d=\"m15.2 19.1-.9.4\" /> <path d=\"m19.5 21.7-.4-.9\" /> <path d=\"m16.9 15.2-.4-.9\" />",
  "scan-line": "<path d=\"M3 7V5a2 2 0 0 1 2-2h2\" /> <path d=\"M17 3h2a2 2 0 0 1 2 2v2\" /> <path d=\"M21 17v2a2 2 0 0 1-2 2h-2\" /> <path d=\"M7 21H5a2 2 0 0 1-2-2v-2\" /> <path d=\"M7 12h10\" />",
- "settings-2": "<path d=\"M20 7h-9\" /> <path d=\"M14 17H5\" /> <circle cx=\"17\" cy=\"17\" r=\"3\" /> <circle cx=\"7\" cy=\"7\" r=\"3\" />"
+ "settings-2": "<path d=\"M20 7h-9\" /> <path d=\"M14 17H5\" /> <circle cx=\"17\" cy=\"17\" r=\"3\" /> <circle cx=\"7\" cy=\"7\" r=\"3\" />",
+ "file-search": "<path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M4.268 21a2 2 0 0 0 1.727 1H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3\" /> <path d=\"m9 18-1.5-1.5\" /> <circle cx=\"5\" cy=\"14\" r=\"3\" />",
+ "users-round": "<path d=\"M18 21a8 8 0 0 0-16 0\" /> <circle cx=\"10\" cy=\"8\" r=\"5\" /> <path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\" />",
+ "arrow-left-right": "<path d=\"M8 3 4 7l4 4\" /> <path d=\"M4 7h16\" /> <path d=\"m16 21 4-4-4-4\" /> <path d=\"M20 17H4\" />",
+ "file-pen-line": "<path d=\"m18 5-2.414-2.414A2 2 0 0 0 14.172 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2\" /> <path d=\"M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\" /> <path d=\"M8 18h1\" />"
 };
 ;
-// Dados fictícios para a demonstração. Nenhuma operação acessa serviços externos.
+// Modelo local de revisões. Nenhuma operação acessa serviços externos.
 (() => {
   "use strict";
 
@@ -559,22 +550,21 @@ window.ReviewIcons = {
   ];
 
   const scenarios = [
-    ["clean", "Aprovação automática", "As verificações passam e o PR segue sem intervenção.", "Atualizar resumo do pedido"],
-    ["test", "Teste obrigatório falhou", "A CI identifica um desconto indevido em uma compra de R$ 500.", "Revisar limite da promoção"],
-    ["missing", "Teste unitário ausente", "Os testes passam, mas a IA identifica um cenário sem cobertura.", "Validar desconto no carrinho"],
-    ["architecture", "Regra de arquitetura", "A IA aponta um cálculo fora da camada prevista pelo projeto.", "Ajustar cálculo de desconto progressivo"],
-    ["format", "Formatação", "A CI sinaliza uma linha fora do padrão de indentação.", "Ajustar exibição do total do pedido"],
-    ["business", "Regra de negócio", "A IA pede confirmação sobre a mudança de 10% para 15%.", "Atualizar percentual da campanha"],
-    ["offline", "Análise interrompida", "O serviço de análise está indisponível e a revisão precisa ser repetida.", "Atualizar dados do cliente"],
-    ["mixed", "Bloqueio e aviso", "A CI encontra uma dependência proibida e a IA sugere mais um teste.", "Calcular descontos por faixa de preço"],
-    ["dependency", "Dependência proibida", "A CI encontra uma biblioteca na lista de restrições do projeto.", "Importar pedidos por planilha"],
-    ["regression", "Possível regressão", "A IA identifica um risco para os cupons já aplicados.", "Recalcular total após alterar quantidades"],
-    ["clarity", "Legibilidade", "A IA sugere um nome que explica melhor o cálculo.", "Revisar cálculo do frete"],
-    ["duplicate", "Código duplicado", "A IA identifica duas rotinas com a mesma lógica.", "Padronizar validação de CPF"],
-    ["build", "Erro de compilação", "A CI detecta uma referência a um arquivo que não existe.", "Reorganizar arquivos de pedidos"]
-  ].map(([id, title, description, prTitle]) => ({ id, title, description, prTitle }));
+    ["clean", "Atualizar resumo do pedido", "feat/resumo-do-pedido", "ana"],
+    ["test", "Revisar limite da promoção", "fix/limite-da-promocao", "bruno"],
+    ["missing", "Validar desconto no carrinho", "feat/desconto-no-carrinho", "bruno"],
+    ["architecture", "Ajustar cálculo de desconto progressivo", "feat/desconto-progressivo", "ana"],
+    ["format", "Ajustar exibição do total do pedido", "fix/exibicao-do-total", "ana"],
+    ["business", "Atualizar percentual da campanha", "feat/percentual-da-campanha", "bruno"],
+    ["offline", "Atualizar dados do cliente", "feat/dados-do-cliente", "ana"],
+    ["mixed", "Calcular descontos por faixa de preço", "feat/descontos-por-faixa", "ana"],
+    ["dependency", "Importar pedidos por planilha", "feat/importacao-de-pedidos", "bruno"],
+    ["regression", "Recalcular total após alterar quantidades", "fix/total-por-quantidade", "bruno"],
+    ["clarity", "Revisar cálculo do frete", "refactor/calculo-do-frete", "ana"],
+    ["duplicate", "Padronizar validação de CPF", "refactor/validacao-cpf", "bruno"],
+    ["build", "Reorganizar arquivos de pedidos", "refactor/estrutura-de-pedidos", "ana"]
+  ].map(([id, prTitle, branch, author]) => ({ id, prTitle, branch, author }));
 
-  // O mesmo cenário pode ser apresentado em projetos com linguagens diferentes.
   const files = {
     api: ["PedidosController.cs", "Pedido.cs", "PedidoTests.cs", "Consultivo.csproj"],
     portal: ["carrinho.component.ts", "pedido.service.ts", "pedido.service.spec.ts", "package.json"],
@@ -660,19 +650,19 @@ window.ReviewIcons = {
     }
   }
 
-  function create({ id, title, project, author, scenario }, time = Date.now()) {
-    const example = scenarios.find(s => s.id === scenario);
+  function create({ id, title, project, author, scenario, branch }, time = Date.now()) {
+    const selected = scenarios.find(s => s.id === scenario);
     const owner = people.find(u => u.id === author);
-    if (!example || !owner?.projects.includes(project) || owner.role !== "author") {
-      throw new Error("Escolha um projeto, um solicitante e um cenário válidos.");
+    if (!selected || !owner?.projects.includes(project) || owner.role !== "author") {
+      throw new Error("Escolha um projeto, um solicitante e uma branch válidos.");
     }
-    const name = title?.trim() || example.prTitle;
+    const name = title?.trim() || selected.prTitle;
     const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/[^a-z0-9]+/g, "-").slice(0, 50).replace(/^-|-$/g, "");
     const sha = newSha();
     const created = time - 12000;
     const pr = {
-      id, title: name, project, author, branch: "feat/" + (slug || "pr-" + id),
+      id, title: name, project, author, branch: branch || "feat/" + (slug || "pr-" + id),
       sha, created, updated: time, scenario, checks: checksFor(project, scenario),
       history: [{ time: created, actor: author, text: `Abriu o PR #${id} no commit ${sha}.` }]
     };
@@ -713,7 +703,7 @@ window.ReviewIcons = {
       finding.resolution = "ignored";
       finding.reason = note;
       log("Ignorou o aviso");
-      record(`E-mail simulado ao líder técnico. ${user.name} ignorou “${finding.title}” no PR #${pr.id}, commit ${pr.sha}.`, "system");
+      record(`E-mail ao líder técnico registrado. ${user.name} ignorou “${finding.title}” no PR #${pr.id}, commit ${pr.sha}.`, "system");
     } else if (action === "request" && finding?.level === "blocked" && (!finding.resolution || finding.resolution === "rejected")) {
       if (!note) throw new Error("Informe o motivo do pedido de exceção.");
       finding.resolution = "requested";
@@ -778,7 +768,7 @@ window.ReviewIcons = {
     });
   }
 
-  window.ReviewModel = { projects, people, scenarios, seed, create, status, act };
+  window.ReviewModel = { projects, people, scenarios, checksFor, seed, create, status, act };
 })();
 ;
 (function () {
@@ -786,9 +776,9 @@ window.ReviewIcons = {
 
   const model = window.ReviewModel;
   const roles = {
-    author: ["Solicitante", "git-pull-request", "Acompanha os próprios PRs, trata avisos e solicita exceções."],
-    admin: ["Administrador", "shield-check", "Analisa as justificativas e decide exceções nos projetos que administra."],
-    manager: ["Gestora global", "chart-no-axes-combined", "Consulta o histórico e os indicadores de todos os projetos, sem aprovar exceções."]
+    author: ["Solicitante", "git-pull-request", "Acompanha os próprios PRs, resolve ou ignora avisos e solicita exceções."],
+    admin: ["Administrador", "shield-check", "Analisa os PRs dos projetos que administra e aprova ou recusa pedidos de exceção."],
+    manager: ["Gestora global", "chart-column", "Tem acesso de leitura aos PRs, ao histórico e aos indicadores de todos os projetos."]
   };
   const states = {
     approved: ["Aprovados", "#14a574"],
@@ -805,57 +795,72 @@ window.ReviewIcons = {
   const empty = text => `<div class="ins-empty">${icon("search-x", 26)}<strong>${h(text)}</strong>
     <button type="button" class="btn secondary" data-ins-reset>Limpar filtros</button></div>`;
 
-  function profiles(who) {
+  function profiles(who, scope) {
     const cards = Object.entries(roles).map(([key, [name, glyph, summary]]) => `
       <div class="card ins-role ins-${key}">
         <span class="ins-square">${icon(glyph, 21)}</span>
         <h2>${name}</h2><p>${summary}</p>
       </div>`).join("");
+    const projects = model.projects.filter(p => who.projects.includes(p.id) && (!scope || p.id === scope));
     const members = model.people.map(person => {
       const own = person.id === who.id;
-      const access = person.projects.length === model.projects.length
-        ? "Todos os projetos" : person.projects.map(id => project(id).name).join(", ");
+      if (!own && who.role === "author") return "";
+      const shared = projects.filter(p => person.projects.includes(p.id));
+      if (!shared.length) return "";
+      const access = shared.length === model.projects.length
+        ? "Todos os projetos" : shared.map(p => p.name).join(", ");
       return `<div class="ins-member">
-        <div class="inline">${monogram(person, true)}<strong>${h(person.name)}</strong></div>
-        <span>${roles[person.role][0]}</span>
-        <span class="ins-faded">${h(access)}</span>
-        ${own
-          ? `<span class="ins-current">${icon("check", 16)}Perfil atual</span>`
-          : `<button class="btn secondary" type="button" data-action="switch" data-id="${person.id}" aria-label="Usar perfil de ${h(person.name)}">Usar perfil ${icon("arrow-right", 15)}</button>`}
+        <div class="inline">${monogram(person, true)}<strong>${h(person.name)}</strong>
+          ${own ? '<span class="ins-current">Você</span>' : ""}
+        </div>
+        <span class="inline ins-permission">${icon(roles[person.role][1], 16)}${roles[person.role][0]}</span>
+        <span class="inline ins-faded">${icon(shared.length > 1 ? "layers" : "folder", 16)}${h(access)}</span>
       </div>`;
     }).join("");
-    return heading("Perfis de acesso", "Troque de usuário para ver as mesmas revisões com permissões diferentes.") +
+    return heading("Perfis de acesso", "Permissões de revisão e acesso aos projetos da equipe.") +
       `<div class="ins-role-grid">${cards}</div>
        <section class="card ins-box">
-         <div class="ins-pad">${label("users", "Usuários da demonstração")}</div>
-         <div class="ins-member ins-head"><span>Usuário</span><span>Perfil</span><span>Acesso</span><span></span></div>
+         <div class="ins-pad">${who.role === "author" ? label("user-round", "Meu acesso") : label("users", "Acessos da equipe")}</div>
+         <div class="ins-member ins-head"><span>Usuário</span><span>Perfil</span><span>Projetos</span></div>
          ${members}
-       </section>
-       ${note("A troca de perfil mantém as alterações da simulação. Um solicitante vê apenas os próprios PRs nos projetos a que tem acesso.")}`;
+       </section>`;
   }
 
-  function rules(scope) {
+  function rules(who, scope) {
     const list = [];
-    const keys = ["build", "test", "dependency", "format", "architecture", "missing", "business", "regression", "clarity", "duplicate", "offline"];
-    for (const scenario of keys) {
-      const example = model.create({ id: 0, project: scope || "api", author: "ana", scenario });
-      const c = example.checks.find(c => c.level !== "ok");
+    const projectId = scope || who.projects[0];
+    const checks = {
+      build: "Compilação do projeto",
+      test: "Testes obrigatórios",
+      dependency: "Dependências proibidas",
+      format: "Padrão de indentação",
+      architecture: "Responsabilidade de cada camada",
+      missing: "Cobertura dos cenários de teste",
+      business: "Regras de negócio documentadas",
+      regression: "Risco de regressão",
+      clarity: "Clareza dos nomes",
+      duplicate: "Duplicação de código",
+      offline: "Conclusão da análise"
+    };
+    for (const [scenario, title] of Object.entries(checks)) {
+      const items = model.checksFor(projectId, scenario);
+      const c = items.find(c => c.level !== "ok");
       const effect = { blocked: "Bloqueio", warning: "Aviso", pending: "Pendente" }[c.level];
-      const glyph = { blocked: "octagon-x", warning: "triangle-alert", pending: "clock" }[c.level];
+      const glyph = { blocked: "octagon-x", warning: "triangle-alert", pending: "clock-3" }[c.level];
       list.push(`<details class="ins-rule" data-ins-origin="${c.source}">
         <summary>
-          <span class="ins-source">${icon(c.source === "CI" ? "workflow" : "sparkles", 16)} ${c.source}</span>
-          <span class="ins-rule-name"><strong>${h(c.title)}</strong><span>${h(c.rule)}</span></span>
+          <span class="ins-source">${icon(c.source === "CI" ? "workflow" : "file-search", 16)} ${c.source}</span>
+          <span class="ins-rule-name"><strong>${h(title)}</strong>${c.rule !== c.source ? `<span>${h(c.rule)}</span>` : ""}</span>
           <span class="ins-tag ins-${c.level}">${icon(glyph, 14)} ${effect}</span>
           ${icon("chevron-down", 16)}
         </summary>
         <div class="ins-explain">
-          <p><strong>Exemplo</strong>${h(c.detail)}</p>
-          <p><strong>Como resolver</strong>${h(c.suggestion)}</p>
+          <p><strong>Ocorrência</strong>${h(c.detail)}</p>
+          <p><strong>Ação recomendada</strong>${h(c.suggestion)}</p>
         </div>
       </details>`);
     }
-    return heading("Regras de revisão", "Abra uma regra para consultar um exemplo e saber como resolver a pendência.") +
+    return heading("Regras de revisão", "Como a CI e a IA avaliam as mudanças antes da aprovação dos PRs.") +
       `<section class="card ins-box">
         <div class="ins-toolbar">${label("list-checks", "Verificações da CI e da IA")}
           ${dropdown("origin", "Origem da revisão", [["", "Todas as origens"], ["CI", "CI"], ["IA", "IA"]])}
@@ -867,20 +872,20 @@ window.ReviewIcons = {
 
   const normalize = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function historyPage() {
-    return heading("Histórico", "Confira quem tomou cada decisão e quando ela ocorreu.") +
+    return heading("Histórico", "Revisões, decisões e notificações dos projetos selecionados.") +
       `<section class="card ins-box">
         <div class="ins-toolbar">
           <label class="ins-search">${icon("search", 17)}
-            <input type="search" name="query" placeholder="Buscar por PR, projeto ou pessoa" aria-label="Buscar eventos">
+            <input type="search" name="query" placeholder="PR, commit, projeto ou pessoa" aria-label="Buscar eventos">
           </label>
-          ${dropdown("events", "Tipo de evento", [["", "Todos os eventos"], ["exception", "Exceções"], ["email", "E-mails simulados"], ["approval", "Aprovações de PR"], ["warning", "Avisos ignorados"]])}
+          ${dropdown("events", "Tipo de evento", [["", "Todos os eventos"], ["review", "Revisões e commits"], ["exception", "Exceções"], ["email", "E-mails"], ["approval", "Aprovações de PR"], ["warning", "Avisos ignorados"]])}
         </div>
         <div data-ins-results>${results({})}</div>
       </section>`;
   }
 
   function eventCategory(text) {
-    if (text.startsWith("E-mail simulado")) return "email";
+    if (text.startsWith("E-mail")) return "email";
     if (/^(Solicitou uma|Aprovou a|Recusou a) exceção/.test(text)) return "exception";
     if (text.startsWith("PR aprovado automaticamente")) return "approval";
     if (text.startsWith("Ignorou o aviso")) return "warning";
@@ -900,7 +905,8 @@ window.ReviewIcons = {
     const events = selected.slice(0, limit).map(({ pr, event }) => {
       const person = event.actor === "system" ? null : user(event.actor);
       const category = eventCategory(event.text);
-      const glyph = { approval: "circle-check", email: "mail", review: "workflow" }[category] || "activity";
+      const glyph = { approval: "circle-check", email: "mail", exception: "shield-alert", warning: "triangle-alert",
+        review: event.text.startsWith("IA") ? "file-search" : "workflow" }[category];
       const avatar = person ? monogram(person, true) : `<span class="ins-auto ins-${category}">${icon(glyph, 16)}</span>`;
       return `<button type="button" class="ins-event" data-action="open-history" data-id="${pr.id}">
         ${avatar}
@@ -919,7 +925,7 @@ window.ReviewIcons = {
   function metricsPage(who, scope) {
     const projects = model.projects.filter(p => who.projects.includes(p.id) && (!scope || p.id === scope));
     const values = field => Array.from(new Set(projects.map(p => p[field]))).map(value => [value, value]);
-    return heading("Indicadores", "Acompanhe a situação atual dos PRs atualizados no período selecionado.") +
+    return heading("Indicadores", "Situação dos PRs com atividade no período selecionado.") +
       `<div class="ins-toolbar ins-filterbar">
         ${dropdown("platform", "Plataforma", [["", "Todas as plataformas"], ...values("platform")])}
         ${dropdown("pipeline", "Local da pipeline", [["", "Todas as pipelines"], ...values("pipeline")])}
@@ -954,7 +960,7 @@ window.ReviewIcons = {
     const kpis = [
       ["git-pull-request", "PRs no período", prs.length],
       ["timer", "Tempo médio até aprovação", average],
-      ["mail", "Avisos ignorados", events.filter(e => eventCategory(e.text) === "warning").length],
+      ["triangle-alert", "Avisos ignorados", events.filter(e => eventCategory(e.text) === "warning").length],
       ["shield-check", "Exceções aprovadas", events.filter(e => e.text.startsWith("Aprovou a exceção")).length]
     ].map(([glyph, title, total]) => `<div class="card ins-metric">
       <span class="inline">${icon(glyph, 17)}${title}</span><strong>${total}</strong>
@@ -983,7 +989,7 @@ window.ReviewIcons = {
     return `<div class="ins-kpis">${kpis}</div>
       <div class="ins-breakdown">
         <section class="card ins-box ins-distribution">
-          ${label("chart-no-axes-column", "Situação dos PRs")}
+          ${label("chart-column", "Situação dos PRs")}
           <div class="ins-ring" style="background:conic-gradient(${segments.join(",")})">
             <div><strong>${Math.round(100 * approved.length / prs.length)}%</strong><span>aprovados</span></div>
           </div>${legend}
@@ -1040,8 +1046,8 @@ window.ReviewIcons = {
     activeView = view;
     limit = 20;
     let content;
-    if (view === "roles") content = profiles(who);
-    else if (view === "rules") content = rules(scope);
+    if (view === "roles") content = profiles(who, scope);
+    else if (view === "rules") content = rules(who, scope);
     else content = view === "metrics" ? metricsPage(who, scope) : historyPage();
     return `<div class="ins-page">${content}</div>`;
   };
@@ -1053,7 +1059,7 @@ window.ReviewIcons = {
 const M = window.ReviewModel;
 const $ = s => document.querySelector(s);
 const h = value => String(value??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icon = (key,w=18,extra='')=>`<svg class="icon ${extra}" width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${ReviewIcons[key]||ReviewIcons.circle}</svg>`;
+const icon = (key,w=18,extra='')=>`<svg class="icon ${extra}" width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ReviewIcons[key]||ReviewIcons.circle}</svg>`;
 const user = id=>M.people.find(o=>o.id===id);
 const project = id=>M.projects.find(o=>o.id===id);
 const initials = name=>name.trim().split(' ').map(n=>n[0]).slice(0,2).join('');
@@ -1062,12 +1068,25 @@ const projectIcons={api:'braces',portal:'app-window',pedidos:'package',mobile:'s
 const statusTitles={approved:'Aprovado',blocked:'Bloqueado',warning:'Com aviso',pending:'Em análise'};
 const statusIcons={approved:'circle-check',warning:'triangle-alert',blocked:'circle-x',pending:'clock-3'};
 const titles={all:'Pull requests',requests:'Exceções',history:'Histórico',metrics:'Indicadores',roles:'Perfis de acesso',rules:'Regras de revisão'};
-const monogram=(p,small=false)=>`<span class="avatar a-${p?.id||'system'} ${small?'small':''}">${p?initials(p.name):icon('bot',16)}</span>`;
+const monogram=(p,small=false)=>`<span class="avatar a-${p?.id||'system'} ${small?'small':''}">${p?initials(p.name):icon('workflow',16)}</span>`;
 const picon=id=>`<span class="picon p-${id}">${icon(projectIcons[id],16)}</span>`;
 const platform=name=>`<svg class="platform" viewBox="0 0 32 32" role="img" aria-label="${name}"><title>${name}</title>${name==='GitLab'?'<path fill="#e24329" d="M1 14.4 5.1 2.7c.25-.8 1.45-.8 1.75-.06L10.3 12h11.4l3.45-9.35c.25-.8 1.5-.8 1.75.05L31 14.4q1.8 4.85-2.25 8L16 31 3.25 22.4Q-.8 19.25 1 14.4Z"/><path fill="#fc6d26" d="M1.1 14c4.5.1 10.8 5.1 14.9 8.1L16 31 3 22.1Q-.7 19.3 1.1 14M30.9 14c-4.5.1-10.8 5.1-14.9 8.1V31l13-8.9q3.7-2.8 1.9-8.1"/><path fill="#fca326" d="m16 22 11-8.4-6 13.9-5 3.5-5-3.5-6-13.9Z"/><path fill="#e24329" d="M5.2 12h21.6L16 22Z"/>':'<path fill="#2684ff" fill-rule="evenodd" d="M2.25 3.5H30a1 1 0 0 1 1 1.2l-4.2 23.1q-.2 1.1-1.4 1.1H6.8q-1.2 0-1.4-1.1L1.2 4.7a1 1 0 0 1 1.05-1.2Zm9.35 8 1.4 9h6l1.4-9Z"/><path fill="#1653c0" d="M20.4 11.5h9.34L26.8 28q-.2.9-1.4.9h-9L11.6 11.5l1.4 9h6Z"/>'}</svg>`;
 const key='reviewhub-visual-v2';
 function fresh(){return {who:'lucas',prs:M.seed(),read:{},mails:[]}}
-function restore(){try{return JSON.parse(localStorage.getItem(key))||fresh()}catch{return fresh()}}
+function restore(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(!saved)return fresh();
+  // Atualiza os rótulos anteriores sem perder decisões nem justificativas.
+  for(const pr of saved.prs){
+   for(const event of pr.history){
+    if(event.actor==='system')event.text=event.text.replace(/^E-mail \S+ ao líder técnico\./,'E-mail ao líder técnico registrado.');
+   }
+  }
+  for(const mail of saved.mails)mail.title=`Aviso ignorado · PR #${mail.prId}`;
+  return saved;
+ }catch{return fresh()}
+}
 let db=restore();
 function persist(){try{localStorage.setItem(key,JSON.stringify(db))}catch{/* Funciona mesmo no modo privado sem armazenamento. */}}
 persist();
@@ -1076,7 +1095,7 @@ const accessible=()=>M.projects.filter(o=>me().projects.includes(o.id));
 const canSee=p=>me().projects.includes(p.project)&&(me().role!=='author'||p.author===db.who);
 const canDecide=p=>canSee(p)&&me().role==='admin'&&p.author!==db.who;
 const startFilters=()=>({q:'',status:'',platform:'',pipeline:'',days:'',sort:'new',page:1});
-let filters=startFilters(),scope='',view='all',currentId=null,tab='checks',popup='',timer,processing=null,guide=false;
+let filters=startFilters(),scope='',view='all',currentId=null,tab='checks',popup='',timer,processing=null;
 const list=()=>db.prs.filter(p=>canSee(p)&&(!scope||p.project===scope)).sort((a,b)=>b.updated-a.updated);
 const requested=p=>p.checks.some(c=>c.resolution==='requested');
 const openRequests=()=>list().filter(requested);
@@ -1112,27 +1131,23 @@ function showPr(id,tabName='checks'){
  if(!p||!canSee(p))return;
  closePopup();closeDialog();currentId=p.id;tab=tabName;render();window.scrollTo(0,0);
 }
-function switchTo(id,keep=false){
+function switchTo(id){
  if(!user(id))return;
  db.who=id;persist();
  if(!me().projects.includes(scope))scope='';
  const p=db.prs.find(r=>r.id===currentId);
- if(keep&&p&&canSee(p))changeView('all',scope,p.id);
+ if(p&&canSee(p))changeView('all',scope,p.id);
  else changeView('all','');
 }
 const navItem=(id,ic,count=0)=>`<button data-action="nav" data-id="${id}" class="nav-item ${view===id?'active':''}">${icon(ic,19)}${titles[id]}${count?`<b>${count}</b>`:''}</button>`;
 function sidebar(){
  return `<nav><div class="nav-title">Menu principal</div>
- ${navItem('all','git-pull-request')}${navItem('requests','shield-alert',openRequests().length)}${navItem('history','history')}${navItem('metrics','chart-column')}
+ ${navItem('all','git-pull-request')}${navItem('requests','shield-alert',openRequests().length)}${navItem('history','history')}${navItem('metrics','chart-no-axes-combined')}
  <div class="nav-title split">Projetos</div>
  ${accessible().map(p=>`<button class="nav-item proj ${p.id===scope?'active':''}" data-id="${p.id}" data-action="project">${picon(p.id)}${h(p.name)}</button>`).join('')}
  <div class="nav-title split">Configuração</div>
- ${navItem('rules','book-open')}${navItem('roles','users')}
- </nav>
- <div class="aside-bottom">
- <button class="guide-box" data-action="guide"><span class="guide-head">${icon('circle-play',20)} Guia da demo</span><span>Explore o fluxo de revisão passo a passo.</span>${icon('arrow-up-right',16,'out')}</button>
- <button class="reset-btn" data-action="reset">${icon('rotate-ccw',16)}Reiniciar demo</button>
- </div>`;
+ ${navItem('rules','book-open-check')}${navItem('roles','users-round')}
+ </nav>`;
 }
 function alerts(){
  const prList=list();
@@ -1144,9 +1159,8 @@ function toolbar(){
  <button data-action="menu" class="ic menu" aria-label="Alternar menu">${icon('panel-left',19)}</button><span class="sep"></span>
  <button class="scope selector" data-action="scope" title="Filtrar por projeto">${scope?picon(scope):icon('layers',18)}${scope?h(project(scope).name):'Todos os projetos'}${icon('chevron-down',15)}</button>
  <div class="grow"></div>
- <button class="demo-badge" data-action="guide" title="Como usar a demonstração"><i></i>Modo demonstração</button>
  <button class="ic bell" data-action="alerts" aria-label="Notificações" title="Notificações">${icon('bell',20)}${unread?'<i></i>':''}</button><span class="sep"></span>
- <button class="person selector" data-action="people" title="Trocar perfil" aria-label="Trocar perfil, atual ${u.name}">${monogram(u)}<span class="identity"><strong>${u.name}</strong><small>${roleTitle[u.role]}</small></span>${icon('chevron-down',16)}</button>`;
+ <button class="person selector" data-action="account" title="Minha conta" aria-label="Menu da conta de ${u.name}">${monogram(u)}<span class="identity"><strong>${u.name}</strong><small>${roleTitle[u.role]}</small></span>${icon('chevron-down',16)}</button>`;
 }
 function heading(title,desc,buttons=''){
  return `<div class="page-heading"><div><h1>${title}</h1><p>${desc}</p></div><div class="actions">${buttons}</div></div>`;
@@ -1209,30 +1223,30 @@ function prTable(){
 function empty(lead,desc,act=''){return `<div class="empty">${icon('inbox',34)}<h3>${lead}</h3><p>${desc}</p>${act}</div>`}
 function overview(){
  const requests=view==='requests';
- return heading(titles[view],requests?'Pedidos de exceção que aguardam uma decisão.':'Acompanhe as revisões automáticas dos seus projetos.',requests||me().role==='manager'?'':btn('simulate','Simular PR','plus','primary'))+
+ return heading(titles[view],requests?'Pedidos de exceção que aguardam uma decisão.':'Acompanhe as revisões automáticas dos seus projetos.',requests||me().role==='manager'?'':btn('new-review','Nova revisão','git-pull-request','primary'))+
  (requests?'':stats(list()))+`<section class="card table-card">${filterBar()}<div id="list">${prTable()}</div></section>`;
 }
 
 
 const actions={
  request:['Solicitar exceção','Explique ao administrador por que esse bloqueio deve ser revisto.','Enviar solicitação','send'],
- ignore:['Ignorar aviso','O líder técnico receberá um e-mail simulado com a sua decisão. O registro ficará no histórico.','Ignorar e continuar','mail'],
+ ignore:['Ignorar aviso','O líder técnico será notificado por e-mail. Sua decisão ficará no histórico do PR.','Ignorar e continuar','mail'],
  accept:['Aprovar exceção','Esta autorização vale apenas para esse bloqueio e commit. O sistema ainda verifica as demais pendências.','Aprovar exceção','check'],
  reject:['Recusar exceção','O PR seguirá bloqueado. O autor poderá corrigir o código ou enviar uma nova justificativa.','Manter bloqueio','x'],
- fix:['Simular correção','Um novo commit corrige este apontamento. A CI e a IA refazem a revisão e as decisões anteriores perdem a validade.','Enviar correção','git-commit-horizontal'],
- commit:['Simular novo commit','Um novo commit mantém o código deste exemplo e reinicia a revisão. Os avisos ignorados e as exceções anteriores perdem a validade.','Criar novo commit','git-commit-horizontal'],
+ fix:['Revisar correção','A CI e a IA vão analisar o commit com a correção. As decisões anteriores valem apenas para o commit em que foram tomadas.','Revisar correção','git-commit-horizontal'],
+ commit:['Analisar novo commit','A revisão será reiniciada para a versão mais recente da branch. Avisos e exceções serão avaliados novamente.','Iniciar análise','git-commit-horizontal'],
  retry:['Repetir análise','A análise interrompida será executada novamente neste commit.','Analisar novamente','refresh-cw']
 };
 const reviewButton=(c,type,txt,ic,style='primary')=>btn('act',txt,ic,style,`data-kind="${type}" data-check="${c?.id||''}"`);
 const resLabel={requested:'Exceção solicitada',accepted:'Exceção aprovada',rejected:'Exceção recusada',ignored:'Aviso ignorado'};
-const suggestions={architecture:'O domínio já calcula o desconto. A linha 28 apenas exibe o valor.',dependency:'O fornecedor ainda exige o formato antigo para esta importação pontual.',test:'A regra da promoção mudou. Solicito revisão do valor esperado no teste.',build:'A compilação foi concluída no ambiente de referência. Peço a conferência desta execução.'};
 function outcome(p){
  const s=M.status(p);
- if(s==='approved')return 'O revisor aprovou este commit. O PR está pronto para seguir.';
- if(s==='pending')return 'A revisão aguarda uma verificação obrigatória.';
- if(requested(p))return 'O PR continua bloqueado até a decisão do administrador ou uma correção.';
- if(s==='warning')return 'O solicitante precisa corrigir ou ignorar cada aviso.';
- return 'O solicitante pode corrigir a alteração ou pedir uma exceção.';
+ if(s==='approved')return 'Revisão concluída. O commit está liberado para merge.';
+ if(s==='pending')return 'Aguardando a conclusão das verificações obrigatórias.';
+ if(requested(p))return canDecide(p)?'Há um pedido de exceção aguardando sua decisão.':'Aguardando a decisão do administrador sobre o pedido de exceção.';
+ const owner=p.author===db.who;
+ if(s==='warning')return owner?'Corrija ou ignore os avisos para concluir a revisão.':`Aguardando a análise dos avisos por ${user(p.author).name}.`;
+ return owner?'Envie uma correção ou solicite uma exceção.':`Aguardando correção ou pedido de exceção de ${user(p.author).name}.`;
 }
 function finding(p,c){
  const resolved=['accepted','ignored'].includes(c.resolution);
@@ -1244,22 +1258,20 @@ function finding(p,c){
  if(!resolved&&['blocked','warning'].includes(state)&&owner){
    if(state==='warning')buttons=reviewButton(c,'ignore','Ignorar aviso','mail','secondary');
    else if(c.resolution!=='requested')buttons=reviewButton(c,'request','Solicitar exceção','shield-alert');
-   buttons+=reviewButton(c,'fix','Simular correção','git-commit-horizontal',state==='warning'?'primary':'secondary');
+   buttons+=reviewButton(c,'fix','Revisar correção','git-commit-horizontal',state==='warning'?'primary':'secondary');
  }
  const actionsHtml=buttons?`<div class="actions">${buttons}</div>`:'';
- const jump=!resolved&&['blocked','warning'].includes(state)&&!owner&&c.resolution!=='requested'?
-   btn('switch',`Continuar como ${user(p.author).name.split(' ')[0]}`,'user-round','secondary',`data-id="${p.author}"`):
-   c.resolution==='requested'&&!canDecide(p)?btn('switch','Ver como administrador','shield-check','secondary','data-id="lucas"'):'';
- return `<article class="card finding ${state}"><div class="check-head"><span class="status-square">${icon(statusIcons[state],20)}</span>
+ const [path,line]=c.file.split(':');
+ return `<article class="card finding ${state}"><div class="check-head"><span class="status-square">${icon(c.source==='CI'?'workflow':'file-search',21)}</span>
  <div><span class="eyebrow">${c.source==='CI'?'Integração contínua':'Inteligência artificial'}${c.rule!==c.source?' · '+h(c.rule):''}</span><h3>${h(c.title)}</h3></div>
  <div class="grow"></div>${pill(state,resLabel[c.resolution]||(c.level==='ok'?'Sem pendências':null))}</div>
  <div class="check-content">
- ${c.file?`<span class="filename">${icon('file-code-2',15)}${h(c.file)}</span>`:''}<p>${h(c.detail)}</p>
- ${c.suggestion?`<div class="guidance">${icon('sparkles',17)}<div><b>Sugestão</b><p>${h(c.suggestion)}</p></div></div>`:''}
+ ${c.file?`<span class="filename">${icon('file-code-2',16)}<code>${h(path)}</code><span>Linha ${h(line)}</span></span>`:''}<p>${h(c.detail)}</p>
+ ${c.suggestion?`<div class="guidance">${icon('file-diff',19)}<div><b>Ação recomendada</b><p>${h(c.suggestion)}</p></div></div>`:''}
  ${c.reason?`<div class="comment"><b>${h(user(p.author).name)} · ${c.level==='blocked'?'Justificativa':'Observação'}</b><p>${h(c.reason)}</p></div>`:''}
  ${c.decision?`<div class="comment"><b>Decisão do administrador</b><p>${h(c.decision)}</p></div>`:''}
- ${c.resolution==='ignored'?`<div class="note">${icon('mail',16)}E-mail simulado registrado no histórico.</div>`:''}
- ${actionsHtml}${jump?`<div class="demo-jump">${jump}<span>Troca de perfil na demo</span></div>`:''}</div></article>`;
+ ${c.resolution==='ignored'?`<div class="note">${icon('mail',16)}Notificação ao líder técnico registrada no histórico.</div>`:''}
+ ${actionsHtml}</div></article>`;
 }
 function timeline(p){
  return `<section class="card tl"><h3>Histórico do PR</h3>${[...p.history].reverse().map(item=>{
@@ -1276,9 +1288,8 @@ function detail(p){
  ${tab==='history'?timeline(p):[...p.checks].sort((a,b)=>Number(a.level==='ok')-Number(b.level==='ok')).map(c=>finding(p,c)).join('')}</div>
  <aside class="detail-aside"><section class="card summary"><h3>Resumo do PR</h3><p>${outcome(p)}</p>
  ${values.map(([label,val])=>`<div class="summary-row"><span>${label}</span><strong>${val}</strong></div>`).join('')}
- ${db.who===p.author?reviewButton(null,'commit','Novo commit','git-commit-horizontal','secondary wide'):''}
- </section>
- <div class="mode-note">${icon('info',16)}<span>Ambiente de demonstração. As decisões só alteram os dados deste navegador.</span></div></aside></div>`;
+ ${db.who===p.author?reviewButton(null,'commit','Analisar novo commit','git-commit-horizontal','secondary wide'):''}
+ </section></aside></div>`;
 }
 function render(){
  const p=db.prs.find(r=>r.id===currentId);
@@ -1294,14 +1305,19 @@ function selectPopup(type,el){
  if(popup===type)return closePopup();
  closePopup();popup=type;
  let body='',title='';
- if(type==='people'){
-  title='Trocar perfil';
+ if(type==='account'){
+  title='Minha conta';
+  body=`<div class="account-info">${monogram(me())}<span><b>${me().name}</b><small>${roleTitle[me().role]}</small></span></div>
+   <button class="option" data-action="nav" data-id="roles">${icon('shield-check')}<span>Perfis de acesso</span></button>
+   <button class="option" data-action="people">${icon('arrow-left-right')}<span>Alternar conta</span>${icon('chevron-right',15)}</button>`;
+ }else if(type==='people'){
+  title='Alternar conta';
   body=M.people.map(u=>`<button class="option" data-action="switch" data-id="${u.id}">${monogram(u)}<span><b>${u.name}</b><small>${roleTitle[u.role]}${u.projects.length===1?' · Consultivo':''}</small></span>${u.id===db.who?icon('check',17):''}</button>`).join('');
  }else if(type==='scope'){
   title='Projeto em exibição';
   body=[{id:'',name:'Todos os projetos'},...accessible()].map(p=>`<button class="option" data-action="project" data-id="${p.id}">${p.id?picon(p.id):icon('layers')}<span>${p.name}</span>${scope===p.id?icon('check',17):''}</button>`).join('');
  }else{
-  title='Notificações da demo';
+  title='Notificações';
   body=alerts().map(a=>`<button class="option" data-action="open-history" data-id="${a.prId}">${icon(a.mail?'mail':'message-square',18)}<span><b>${h(a.title)}</b><small>${h(a.body)}</small><small>${ago(a.time)}</small></span></button>`).join('')||'<p class="nothing">Sem notificações no momento.</p>';
   db.read[db.who]=Date.now();persist();el.querySelector('i')?.remove();
  }
@@ -1332,27 +1348,35 @@ function filterDlg(){
  btn('clear','Limpar filtros',null,'link')+'<div class="grow"></div>'+cancel()+submit('Aplicar filtros','check'));
  $('#dform').onsubmit=e=>{e.preventDefault();Object.assign(filters,Object.fromEntries(new FormData(e.target)),{page:1});closeDialog();render()};
 }
-function simulate(scenario='architecture'){
- const sc=M.scenarios.find(s=>s.id===scenario),projectId=scope||'api';
- const authors=me().role==='author'?[me()]:M.people.filter(u=>u.role==='author');
- dialog('Simular pull request',`<p class="intro">Escolha uma situação para ver a CI e a IA em ação.</p>
- ${field('Cenário','scenario',M.scenarios.map(o=>[o.id,o.title]),sc.id)}
- <p class="scenario-copy" id="description">${sc.description}</p>
- <label class="field"><span>Título do PR</span><input name="title" id="prTitle" required maxlength="90" value="${h(sc.prTitle)}"></label>
- <div class="two-fields">${field('Projeto','project',accessible().map(p=>[p.id,p.name]),projectId)}
- ${field('Solicitante','author',authors.map(p=>[p.id,p.name]),authors[0].id)}</div>
- <p class="mode-note">${icon('info',16)}Você vai acompanhar a revisão como solicitante. Nenhum PR real será criado.</p>`,
- cancel()+submit('Iniciar revisão','play'),'simulate');
- $('#scenario').onchange=e=>{const demo=M.scenarios.find(s=>s.id===e.target.value);$('#prTitle').value=demo.prTitle;$('#description').textContent=demo.description};
+function newReview(){
+ if(me().role==='manager')return;
+ const initial=scope||accessible()[0].id;
+ const branches=M.scenarios.filter(b=>me().role==='admin'||b.author===db.who);
+ dialog('Nova revisão',`${field('Projeto','project',accessible().map(p=>[p.id,p.name]),initial)}
+ ${field('Branch de origem','branch',branches.map(b=>[b.branch,b.branch]),branches[0].branch)}
+ <div class="branch-info" id="branch-info"></div>
+ <label class="field"><span>Título do PR</span><input name="title" id="prTitle" required maxlength="90" value="${h(branches[0].prTitle)}"></label>`,
+ cancel()+submit('Iniciar revisão','file-search'),'new-review');
+ const selected=()=>branches.find(b=>b.branch===$('#branch').value);
+ function showBranch(){
+  const repo=project($('#project').value),author=user(selected().author);
+  $('#branch-info').innerHTML=`<span class="inline">${platform(repo.platform)}${repo.platform}</span>
+   <span class="inline">${icon('git-merge',16)}Destino <code>main</code></span>
+   <span class="inline">${monogram(author,true)}${author.name}</span>`;
+ }
+ showBranch();
+ $('#project').onchange=showBranch;
+ $('#branch').onchange=()=>{$('#prTitle').value=selected().prTitle;showBranch()};
  $('#dform').onsubmit=e=>{
-  e.preventDefault();const data=Object.fromEntries(new FormData(e.target));
-  const p=M.create({...data,id:Math.max(...db.prs.map(pr=>pr.id))+1});
-  progress(p,()=>{db.prs.unshift(p);db.who=p.author;persist();changeView('all',scope,p.id)});
+  e.preventDefault();
+  const data=Object.fromEntries(new FormData(e.target)),branch=selected();
+  const p=M.create({...data,id:Math.max(...db.prs.map(pr=>pr.id))+1,author:branch.author,scenario:branch.id});
+  progress(p,()=>{db.prs.unshift(p);persist();changeView('all',scope?p.project:'',p.id)});
  };
 }
 function progress(p,done){
- const lines=['Recebendo o commit '+p.sha,'Executando a CI','Revisando alterações com IA'];
- dialog('Analisando PR #'+p.id,`<p class="intro">${h(p.title)}</p><div class="progress-steps">${lines.map((l,i)=>`<div id="step${i}">${icon('circle-dashed')}${l}</div>`).join('')}</div><small>Simulação local. Sem conexão com serviços externos.</small>`,'','processing');
+ const lines=['Lendo o commit '+p.sha,'Verificando a pipeline de '+project(p.project).pipeline,'Analisando as alterações com IA'];
+ dialog('Analisando PR #'+p.id,`<p class="intro">${h(p.title)}</p><div class="progress-steps">${lines.map((l,i)=>`<div id="step${i}">${icon('circle-dashed')}${l}</div>`).join('')}</div>`,'','processing');
  let i=0;
  function step(){
   if(i>0)$('#step'+(i-1)).innerHTML=icon('circle-check',19,'ok')+lines[i-1];
@@ -1366,46 +1390,34 @@ function actDlg(kind,cid){
  const p=db.prs.find(p=>p.id===currentId),c=p.checks.find(c=>c.id===cid);
  const [title,desc,label,ic]=actions[kind],note=['request','ignore','reject','accept'].includes(kind);
  const required=kind==='request',prompt=required?'Justificativa':kind==='ignore'?'Motivo (opcional)':'Parecer (opcional)';
- const example=kind==='request'?(suggestions[c.id]||'Solicito uma revisão desta regra para o cenário descrito.'):kind==='accept'?'Conferi o trecho e autorizo a exceção para este commit.':kind==='reject'?'A regra continua válida. Corrija o trecho e envie um novo commit.':'A equipe está ciente e vai revisar este ponto na próxima entrega.';
+ const placeholder=required?'Explique por que esta regra não se aplica à alteração.':kind==='ignore'?'Por que o PR pode seguir com este aviso?':'Registre os motivos da decisão.';
  dialog(title,`<p class="intro">${desc}</p><div class="ref"><b>PR #${p.id}</b> · ${h(c?.title||p.title)}<small>${project(p.project).name} · ${p.sha}</small></div>
- ${note?`<label class="field"><span>${prompt}</span><textarea id="reason" name="reason" rows="4" ${required?'required':''} maxlength="500" placeholder="Escreva uma observação..."></textarea></label><button type="button" class="example" id="suggest">${icon('wand-sparkles',15)} Usar exemplo</button>`:''}`,cancel()+submit(label,ic,kind==='reject'?'destructive':kind==='accept'?'positive':'primary'));
- if(note)$('#suggest').onclick=()=>{$('#reason').value=example;$('#reason').focus()};
+ ${note?`<label class="field"><span>${prompt}</span><textarea id="reason" name="reason" rows="4" ${required?'required':''} maxlength="500" placeholder="${placeholder}"></textarea></label>`:''}`,cancel()+submit(label,ic,kind==='reject'?'destructive':kind==='accept'?'positive':'primary'));
  $('#dform').onsubmit=e=>{
   e.preventDefault();const reason=$('#reason')?.value.trim()||'';
   if(required&&!reason){$('#reason').value='';$('#reason').reportValidity();return}
   try{M.act(p,kind,db.who,cid,reason)}catch(err){closeDialog();toast(err.message,'blocked');return}
-  if(kind==='ignore')db.mails.unshift({prId:p.id,title:`E-mail simulado · PR #${p.id}`,time:p.updated,body:`${me().name} ignorou “${c.title}” no commit ${p.sha}.`});
+  if(kind==='ignore')db.mails.unshift({prId:p.id,title:`Aviso ignorado · PR #${p.id}`,time:p.updated,body:`${me().name} ignorou “${c.title}” no commit ${p.sha}.`});
   persist();
   const after=()=>{tab='checks';render();window.scrollTo(0,0);
-   const msgs={ignore:'Aviso ignorado. E-mail simulado ao líder técnico.',request:'Exceção enviada ao administrador do projeto.',reject:'Exceção recusada. O PR continua bloqueado.',accept:'Exceção aprovada para este commit.',fix:'Correção revisada.',commit:'Novo commit revisado.',retry:'Análise concluída.'};
+   const msgs={ignore:'Aviso ignorado. Notificação registrada.',request:'Exceção enviada ao administrador do projeto.',reject:'Exceção recusada. O PR continua bloqueado.',accept:'Exceção aprovada para este commit.',fix:'Correção revisada.',commit:'Novo commit revisado.',retry:'Análise concluída.'};
    toast(msgs[kind]+(M.status(p)==='approved'?' PR aprovado.':''),kind==='reject'?'blocked':'approved')};
   if(['fix','commit','retry'].includes(kind))progress(p,after);else{closeDialog();after()}
  };
 }
 
 
-function showGuide(){
- const steps=[
- ['42','Contestação de bloqueio','Entre como Ana e peça uma exceção. Depois, decida como Lucas.'],
- ['41','Aviso de teste ausente','Entre como Bruno. Ignore o aviso e veja o e-mail no histórico.'],
- ['40','Aprovação automática','Confira o resultado de um PR que passou em todas as verificações.'],
- ['34','Duas pendências','Resolva o aviso e veja por que o bloqueio permanece.'],
- ['36','Análise interrompida','Simule uma falha técnica e repita a análise.']
- ];
- dialog('Guia da demonstração',`<p class="intro">Selecione um exemplo para entrar no perfil do solicitante. Os dados são fictícios.</p>
- <div class="guide-list">${steps.map(([num,title,desc])=>`<button type="button" data-action="guide-pr" data-id="${num}"><em>#${num}</em><span><b>${title}</b><small>${desc}</small></span>${icon('chevron-right',17)}</button>`).join('')}</div>
- <p class="mode-note">${icon('info',16)}A demo guarda suas decisões neste navegador. Reinicie para recuperar os exemplos originais.</p>`,
- btn('reset','Reiniciar demo','rotate-ccw','link')+`<div class="grow"></div>`+btn('close','Fechar'));
-}
 function resetDialog(){
- dialog('Reiniciar demonstração?',`<p class="intro">Os PRs criados e as decisões simuladas neste navegador serão substituídos pelos exemplos originais. Nenhum dado externo será alterado.</p>`,cancel()+submit('Reiniciar demo','rotate-ccw'));
- $('#dform').onsubmit=e=>{e.preventDefault();db=fresh();persist();changeView('all','');toast('Exemplos originais restaurados.')};
+ dialog('Restaurar dados iniciais?',`<p class="intro">As revisões criadas e as decisões salvas neste navegador serão apagadas. Essa ação não pode ser desfeita.</p>`,cancel()+submit('Restaurar dados','rotate-ccw','destructive'));
+ $('#dform').onsubmit=e=>{e.preventDefault();db=fresh();persist();changeView('all','');toast('Dados restaurados.')};
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action]');
  if(!b){if(!e.target.closest('#popup'))closePopup();return}
  const {action,id,kind,check}=b.dataset;
- if(['people','scope','alerts'].includes(action)){selectPopup(action,b);return}
+ if(['account','people','scope','alerts'].includes(action)){
+  selectPopup(action,action==='people'?$('.person'):b);return
+ }
  closePopup();
  switch(action){
  case 'menu':document.body.classList.toggle(innerWidth<=1000?'menu-open':'hide-menu');break;
@@ -1413,7 +1425,7 @@ document.addEventListener('click',e=>{
  case 'project':changeView(['roles','rules'].includes(view)?'all':view,id);break;
  case 'open':showPr(id);break;
  case 'open-history':showPr(id,'history');break;
- case 'switch':switchTo(id,true);toast(`Perfil ativo: ${me().name}`);break;
+ case 'switch':if(id!==db.who)switchTo(id);break;
  case 'back':currentId=null;render();window.scrollTo(0,0);break;
  case 'tab':tab=id;render();break;
  case 'act':actDlg(kind,check);break;
@@ -1422,12 +1434,7 @@ document.addEventListener('click',e=>{
  case 'page':filters.page=+id;$('#list').innerHTML=prTable();break;
  case 'sort':filters.sort=filters.sort==='new'?'old':'new';filters.page=1;$('#list').innerHTML=prTable();break;
  case 'status':filters.status=filters.status===id?'':id;filters.page=1;render();break;
- case 'reset':resetDialog();break;
- case 'simulate':simulate();break;
- case 'guide':showGuide();break;
- case 'guide-pr':{
-  const r=db.prs.find(p=>p.id===+id);db.who=r.author;persist();changeView('all','',r.id);toast('Perfil ativo: '+me().name);break;
- }
+ case 'new-review':newReview();break;
  case 'close':closeDialog();break;
  }
 });
@@ -1438,6 +1445,9 @@ document.addEventListener('change',e=>{
  if(e.target.id==='status'){filters.status=e.target.value;filters.page=1;render()}
 });
 document.addEventListener('keydown',e=>{
+ if(e.altKey&&e.shiftKey&&e.code==='KeyR'&&!e.repeat&&!dlg.open&&!e.target.closest('input,textarea,select')){
+  e.preventDefault();resetDialog();return
+ }
  if(e.key==='Escape'){
   if(popup){closePopup();return}
   if(dlg.open)return;
