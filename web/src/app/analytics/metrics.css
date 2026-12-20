@@ -1,0 +1,105 @@
+.ins-metric strong,
+.count,
+.ins-legend strong {
+  font-variant-numeric: tabular-nums;
+}
+.ins-label rh-icon,
+.ins-metric rh-icon {
+  color: var(--brand);
+}
+.ins-project .project-name,
+.project-details a > span:first-child {
+  overflow-wrap: anywhere;
+}
+.ins-project:focus-visible,
+.project-details a:focus-visible {
+  outline-offset: -3px;
+}
+.ins-project[aria-expanded='true'] {
+  background: #fcf8fe;
+}
+.ins-project[aria-expanded='true'] > rh-icon {
+  transform: rotate(180deg);
+}
+.ins-project > rh-icon,
+.project-details rh-icon {
+  color: var(--muted);
+}
+.state-bar {
+  display: flex;
+  height: 4px;
+  border-radius: 3px;
+  width: min(100%, 190px);
+  margin-top: 9px;
+  overflow: hidden;
+  gap: 2px;
+}
+.project-details {
+  background: #fbf9fc;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.project-details a {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 12.5px;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 12px 18px 12px 28px;
+  border-top: 1px solid var(--line);
+}
+.project-details b {
+  color: var(--brand);
+  margin-right: 5px;
+}
+.project-details a:hover {
+  color: var(--brand);
+  background: var(--pale);
+}
+.mobile-label {
+  display: none;
+}
+.count-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 655px) {
+  .ins-page .ins-project.ins-head {
+    display: none;
+  }
+  .ins-page button.ins-project {
+    min-width: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px 6px;
+    padding: 15px;
+  }
+  .project-name {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-right: 22px;
+  }
+  .ins-project > rh-icon {
+    grid-area: 1 / -2;
+    align-self: start;
+    justify-self: end;
+  }
+  .ins-project .count {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+  }
+  .count .mobile-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .project-details a {
+    padding: 12px 15px;
+    gap: 7px;
+  }
+}

@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.advanced:not([hidden]) {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 19px 18px;
+}
+
+.advanced label {
+  display: grid;
+  flex: 1 1 180px;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.advanced select {
+  min-width: 0;
+}
+.advanced .select {
+  min-width: 0;
+}
+
+.pr-name app-platform-logo {
+  font-size: 23px;
+}
+
+.subject,
+.empty a {
+  text-decoration: none;
+}
+
+.subject {
+  color: var(--ink);
+}
+
+.prs tbody tr {
+  position: relative;
+}
+
+/* O link do título também cobre a linha, sem duplicar o foco de teclado. */
+.subject::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.subject:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+
+.checkmark,
+.pending-mark,
+time,
+.author {
+  position: relative;
+  z-index: 1;
+  cursor: help;
+}
+
+.prs .checkmark {
+  color: var(--dark);
+}
+.prs .author .avatar {
+  flex-shrink: 0;
+}
+
+.author {
+  max-width: 100%;
+}
+
+.author span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty a {
+  margin-top: 20px;
+}
+.meta {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+  .advanced:not([hidden]) {
+    padding: 0 15px 14px;
+  }
+  .pr-name app-platform-logo {
+    font-size: 20px;
+  }
+  .advanced .btn {
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 655px) {
+  .advanced:not([hidden]) {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .pr-name app-platform-logo {
+    font-size: 17px;
+  }
+  .prs .pill {
+    font-size: 10px;
+    padding-inline: 7px;
+  }
+}

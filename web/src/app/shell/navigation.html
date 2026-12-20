@@ -1,0 +1,149 @@
+<header>
+  <a
+    class="brand"
+    routerLink="/pull-requests"
+    aria-label="ReviewHub, voltar à lista de PRs"
+    (click)="close()"
+  >
+    <img src="assets/brand.svg" alt="eLaw" width="81" /><span>ReviewHub</span>
+  </a>
+  <button type="button" class="ic menu" aria-label="Alternar menu" (click)="toggleSidebar()">
+    <rh-icon name="panel-left" [size]="19" />
+  </button>
+  <span class="sep"></span>
+  <button
+    type="button"
+    class="scope selector"
+    (click)="toggle('scope')"
+    [attr.aria-expanded]="menu() === 'scope'"
+  >
+    <rh-icon [name]="current() ? projectIcon(current()!.id) : 'layers'" />
+    <span>{{ current()?.name ?? 'Todos os projetos' }}</span>
+    <rh-icon name="chevron-down" [size]="15" />
+  </button>
+  <div class="grow"></div>
+  <button
+    type="button"
+    class="ic refresh"
+    aria-label="Atualizar dados"
+    title="Atualizar dados"
+    [disabled]="refreshing()"
+    (click)="refresh()"
+  >
+    <rh-icon name="refresh-cw" [size]="17" [class.spin]="refreshing()" />
+  </button>
+  <button
+    type="button"
+    class="ic bell"
+    aria-label="Notificações"
+    (click)="toggle('alerts')"
+    [attr.aria-expanded]="menu() === 'alerts'"
+  >
+    <rh-icon name="bell" [size]="20" />
+    @if (unread()) { <i></i> }
+  </button>
+  <span class="sep"></span>
+  <button
+    type="button"
+    class="person selector"
+    aria-label="Minha conta"
+    (click)="toggle('account')"
+    [attr.aria-expanded]="menu() === 'account' || menu() === 'people'"
+  >
+    <span class="avatar">{{ initials(user().name) }}</span>
+    <span class="identity"
+      ><strong>{{ user().name }}</strong><small>{{ roleNames[user().role] }}</small></span
+    >
+    <rh-icon name="chevron-down" [size]="16" />
+  </button>
+
+  @if (menu()) {
+  <section class="popover" [class.scope-pop]="menu() === 'scope'" [class.alerts-pop]="menu() === 'alerts'">
+    @switch (menu()) { @case ('scope') {
+    <h4>Projeto em exibição</h4>
+    <button class="option" (click)="selectProject('')">
+      <rh-icon name="layers" /><span>Todos os projetos</span> @if (!current()) { <rh-icon name="check" /> }
+    </button>
+    @for (project of store.projects(); track project.id) {
+    <button class="option" (click)="selectProject(project.id)">
+      <rh-icon [name]="projectIcon(project.id)" /><span>{{project.name}}</span> @if (current()?.id ===
+      project.id) { <rh-icon name="check" /> }
+    </button>
+    } } @case ('account') {
+    <div class="account-info">
+      <span class="avatar">{{ initials(user().name) }}</span>
+      <span><b>{{user().name}}</b><small>{{roleNames[user().role]}}</small></span>
+    </div>
+    <a class="option" routerLink="/acessos" (click)="close()">
+      <rh-icon name="shield-check" /><span>Perfis de acesso</span>
+    </a>
+    @if (store.localAccounts().length) {
+    <button class="option" (click)="toggle('people')">
+      <rh-icon name="arrow-left-right" /><span>Alternar conta</span
+      ><rh-icon name="chevron-right" [size]="15" />
+    </button>
+    }
+    <button class="option" (click)="logout()"><rh-icon name="corner-down-right" /><span>Sair</span></button>
+    } @case ('people') {
+    <h4>Alternar conta</h4>
+    @for (person of store.localAccounts(); track person.id) {
+    <button class="option" (click)="switchAccount(person.id)">
+      <span [class]="'avatar a-' + person.id">{{initials(person.name)}}</span>
+      <span><b>{{person.name}}</b><small>{{roleNames[person.role]}}</small></span>
+      @if (person.id === user().id) { <rh-icon name="check" [size]="17" /> }
+    </button>
+    } } @case ('alerts') {
+    <h4>
+      Notificações @if (unread()) { <button class="read" (click)="markRead()">Marcar como lidas</button> }
+    </h4>
+    @for (alert of alerts(); track $index) {
+    <a
+      class="option"
+      [routerLink]="['/pull-requests', alert.id]"
+      [queryParams]="{aba:'historico'}"
+      (click)="close()"
+    >
+      <rh-icon [name]="alert.kind === 'email' ? 'mail' : 'message-square'" />
+      <span
+        ><b>#{{alert.id}} · {{alert.title}}</b><small>{{alert.text}}</small>
+        <small>{{alert.at | date:'dd/MM, HH:mm'}}</small></span
+      >
+    </a>
+    } @empty {
+    <p class="nothing">Sem notificações para este projeto.</p>
+    } } }
+  </section>
+  }
+</header>
+
+<aside id="sidebar">
+  <nav aria-label="Menu principal">
+    <div class="nav-title">Menu principal</div>
+    @for (link of mainLinks; track link.path) {
+    <a class="nav-item" [routerLink]="['/', link.path]" routerLinkActive="active" (click)="close()">
+      <rh-icon [name]="link.icon" [size]="19" />{{link.title}} @if (link.path === 'excecoes' && requests()) {
+      <b>{{requests()}}</b> }
+    </a>
+    }
+    <div class="nav-title split">Projetos</div>
+    @for (project of store.projects(); track project.id) {
+    <button
+      class="nav-item proj"
+      [class.active]="current()?.id === project.id"
+      (click)="selectProject(current()?.id === project.id ? '' : project.id)"
+    >
+      <span [class]="'picon p-' + project.id"><rh-icon [name]="projectIcon(project.id)" [size]="16" /></span>
+      <span>{{ project.name }}</span>
+    </button>
+    } @empty {
+    <p class="nothing">Nenhum projeto vinculado.</p>
+    }
+    <div class="nav-title split">Configuração</div>
+    @for (link of settings; track link.path) {
+    <a class="nav-item" [routerLink]="['/', link.path]" routerLinkActive="active" (click)="close()">
+      <rh-icon [name]="link.icon" [size]="18" />{{link.title}}
+    </a>
+    }
+  </nav>
+</aside>
+<button type="button" class="shade" aria-label="Fechar menu" (click)="close()"></button>

@@ -1,0 +1,134 @@
+<app-dialog
+  [title]="account() ? 'Editar acesso' : 'Novo usuário'"
+  icon="check"
+  [confirmLabel]="account() ? 'Salvar alterações' : 'Criar usuário'"
+  [busy]="busy()"
+  [error]="error()"
+  [wide]="true"
+  (confirm)="save()"
+  (dismiss)="dismiss.emit()"
+>
+  <fieldset [disabled]="busy()" aria-label="Dados do usuário">
+    <div class="identity-fields">
+      <label class="field">
+        <span>Nome completo</span>
+        <input
+          name="name"
+          autocomplete="off"
+          required
+          [maxLength]="limits.text"
+          [ngModel]="draft().name"
+          (ngModelChange)="patch({ name: $event })"
+        />
+      </label>
+      <label class="field">
+        <span>E-mail</span>
+        <input
+          type="email"
+          name="email"
+          autocomplete="off"
+          required
+          [maxLength]="limits.email"
+          [ngModel]="draft().email"
+          (ngModelChange)="patch({ email: $event })"
+        />
+      </label>
+    </div>
+    @if (!account()?.local) {
+    <label class="field">
+      <span>{{ account() ? 'Nova senha (opcional)' : 'Senha inicial' }}</span>
+      <input
+        type="password"
+        name="password"
+        autocomplete="new-password"
+        [required]="!account()"
+        [minLength]="limits.passwordMin"
+        [maxLength]="limits.passwordMax"
+        [ngModel]="draft().password"
+        (ngModelChange)="patch({ password: $event })"
+      />
+      <small>De {{ limits.passwordMin }} a {{ limits.passwordMax }} caracteres.</small>
+    </label>
+    }
+    <label class="field">
+      <span>Perfil</span>
+      <span class="select">
+        <select name="role" [ngModel]="draft().role" (ngModelChange)="patch({ role: $event })">
+          @for (entry of roles; track entry[0]) {
+          <option [value]="entry[0]">{{ entry[1].label }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="16" />
+      </span>
+    </label>
+
+    <fieldset class="scope-fields">
+      <legend>Projetos</legend>
+      <label class="choice">
+        <input
+          type="checkbox"
+          name="allProjects"
+          [ngModel]="draft().allProjects"
+          (ngModelChange)="patch({ allProjects: $event })"
+        />
+        Todos os projetos, inclusive novos
+      </label>
+      @if (!draft().allProjects) {
+      <div class="project-list">
+        @for (project of projects(); track project.id) {
+        <label class="choice">
+          <input
+            #toggle
+            type="checkbox"
+            [checked]="draft().projectIds.includes(project.id)"
+            (change)="toggleProject(project.id, toggle.checked)"
+          />
+          {{ project.name }}
+        </label>
+        }
+      </div>
+      }
+    </fieldset>
+    @if (globalAdmin()) {
+    <p class="access-warning">O administrador global também pode gerenciar usuários e cadastrar projetos.</p>
+    }
+    <details>
+      <summary>Identidades nos repositórios (opcional)</summary>
+      <div class="identity-fields">
+        <label class="field">
+          <span>Usuário do GitLab</span>
+          <input
+            name="gitLab"
+            autocomplete="off"
+            [maxLength]="limits.text"
+            [ngModel]="draft().gitLab"
+            (ngModelChange)="patch({ gitLab: $event })"
+          />
+        </label>
+        <label class="field">
+          <span>UUID do Bitbucket</span>
+          <input
+            name="bitbucket"
+            autocomplete="off"
+            [maxLength]="limits.text"
+            [ngModel]="draft().bitbucket"
+            (ngModelChange)="patch({ bitbucket: $event })"
+          />
+        </label>
+      </div>
+    </details>
+    @if (account()) {
+    <label class="choice">
+      <input
+        type="checkbox"
+        name="active"
+        [ngModel]="draft().active"
+        (ngModelChange)="patch({ active: $event })"
+      />
+      Conta ativa
+    </label>
+    @if (!draft().active) {
+    <small>Esta pessoa ficará sem acesso ao ReviewHub. O histórico será mantido.</small>
+    } }
+  </fieldset>
+</app-dialog>

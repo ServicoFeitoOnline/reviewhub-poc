@@ -1,0 +1,72 @@
+:host {
+  display: contents;
+}
+a {
+  text-decoration: none;
+}
+header .popover {
+  top: calc(var(--top) - 2px);
+  right: var(--gap);
+  width: min(290px, 93vw);
+  color: var(--ink);
+}
+header .scope-pop {
+  left: calc(var(--sidebar) + 63px);
+  right: auto;
+}
+header .alerts-pop {
+  width: min(390px, 93vw);
+}
+header .popover .option {
+  color: var(--ink);
+}
+header .popover .option .icon {
+  color: var(--brand);
+}
+header .popover .option:hover {
+  background-color: var(--pale);
+}
+header .popover .avatar {
+  background: var(--pale);
+  color: var(--brand);
+}
+.read {
+  font-size: 12px;
+  color: var(--brand);
+  float: right;
+}
+.proj span:last-child {
+  overflow-wrap: anywhere;
+}
+.scope {
+  min-width: 0;
+}
+.scope span,
+.identity strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 26vw;
+}
+.brand {
+  color: #fff;
+}
+@media (max-width: 1000px) {
+  header .scope-pop {
+    left: 20px;
+  }
+}
+@media (max-width: 655px) {
+  .refresh {
+    display: none;
+  }
+  .scope span {
+    max-width: none;
+  }
+  header .popover {
+    right: 10px;
+  }
+  header .scope-pop {
+    left: 10px;
+  }
+}

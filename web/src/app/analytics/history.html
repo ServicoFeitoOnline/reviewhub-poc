@@ -1,0 +1,106 @@
+<div class="page-heading">
+  <div>
+    <h1>Histórico</h1>
+    <p>Revisões, decisões e notificações dos projetos selecionados.</p>
+  </div>
+</div>
+
+<div class="ins-page">
+  <section class="card ins-box" aria-label="Histórico dos pull requests">
+    <div class="ins-toolbar">
+      <label class="ins-search">
+        <rh-icon name="search" [size]="17" />
+        <input
+          type="search"
+          aria-label="Buscar no histórico"
+          placeholder="PR, commit, projeto ou pessoa"
+          [ngModel]="filters().query"
+          (ngModelChange)="filter({ query: $event })"
+        />
+      </label>
+      <label class="ins-select">
+        <select
+          aria-label="Tipo de evento"
+          [ngModel]="filters().kind"
+          (ngModelChange)="filter({ kind: $event })"
+        >
+          <option value="">Todos os eventos</option>
+          @for (category of categories; track category[0]) {
+          <option [value]="category[0]">{{ category[1].label }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="15" />
+      </label>
+      <label class="ins-select">
+        <select
+          aria-label="Período dos eventos"
+          [ngModel]="filters().days"
+          (ngModelChange)="filter({ days: $event })"
+        >
+          @for (period of periods; track period.days) {
+          <option [ngValue]="period.days">{{ period.label }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="15" />
+      </label>
+    </div>
+    @if (rows().length) {
+    <div class="result-summary">
+      <span role="status"
+        >Exibindo <strong>{{ rows().length }}</strong> de <strong>{{ matches().length }}</strong> {{
+        matches().length === 1 ? 'evento' : 'eventos' }}</span
+      >
+      @if (filtered()) {
+      <button type="button" class="btn link" (click)="clear()">
+        <rh-icon name="x" [size]="14" /> Limpar filtros
+      </button>
+      }
+    </div>
+    @for (row of rows(); track row.id) {
+    <a
+      class="ins-event"
+      [routerLink]="['/pull-requests', row.review.id]"
+      [queryParams]="{ aba: 'historico', origem: 'historico' }"
+    >
+      @if (row.event.actor === 'system') {
+      <span class="ins-auto" [class]="'ins-' + row.event.kind">
+        <rh-icon [name]="row.icon" [size]="17" />
+      </span>
+      } @else {
+      <span class="avatar" [class]="'a-' + row.event.actor" aria-hidden="true">
+        {{ initials(row.event.actorName) }}
+      </span>
+      }
+      <span class="ins-event-copy">
+        <span>
+          <strong>{{ row.event.actorName }}</strong>
+          <span class="ins-faded"> em </span><b>#{{ row.review.id }}</b> {{ row.review.title }}
+        </span>
+        <span>{{ row.event.text }}</span>
+      </span>
+      <span class="ins-event-meta">
+        <time [attr.datetime]="row.event.at">{{ row.event.at | date: 'dd/MM/yyyy, HH:mm' }}</time>
+        <span>{{ row.project }}</span>
+      </span>
+      <rh-icon name="chevron-right" [size]="16" />
+    </a>
+    } @if (rows().length < matches().length) {
+    <div class="ins-more">
+      <button type="button" class="btn secondary" (click)="more()">
+        Mostrar mais <rh-icon name="chevron-down" [size]="15" />
+      </button>
+    </div>
+    } } @else {
+    <div class="ins-empty" role="status">
+      <rh-icon name="search-x" [size]="28" />
+      <strong
+        >{{ filtered() ? 'Nenhum evento corresponde aos filtros.' : 'Ainda não há eventos neste escopo.'
+        }}</strong
+      >
+      @if (filtered()) {
+      <button type="button" class="btn secondary" (click)="clear()">Limpar filtros</button>
+      }
+    </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,99 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.project {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.top,
+.details,
+.details span,
+.links,
+a,
+.connections,
+.connections span,
+.job {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top {
+  gap: 13px;
+}
+app-platform-logo {
+  font-size: 26px;
+}
+.top button {
+  margin-left: auto;
+  flex: none;
+}
+.top small,
+.job small,
+details small {
+  display: block;
+  margin-top: 5px;
+}
+.details,
+.connections,
+.links {
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 12px 16px;
+}
+.details {
+  color: #574e5e;
+  margin: 20px 0;
+}
+.links {
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+a {
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 600;
+}
+a:hover {
+  text-decoration: underline;
+}
+.connections {
+  color: #9e610e;
+}
+.ready {
+  color: #087351;
+}
+details {
+  margin: 18px 0;
+  font-size: 12px;
+}
+summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 500;
+}
+code {
+  display: block;
+  margin-top: 5px;
+}
+.job {
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 13px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--line);
+}
+.job span:first-child {
+  flex: 1;
+  min-width: 165px;
+}
+.error {
+  color: #ac273e;
+}

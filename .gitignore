@@ -1,0 +1,22 @@
+# Build products
+**/bin/
+**/obj/
+.vs/
+web/node_modules/
+web/dist/
+web/.angular/
+api/wwwroot/
+
+# Local settings, data, and credentials
+.env
+.env.*
+**/appsettings.Local.json
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
+*.pfx
+*.key
+*.user
+*.log
+.DS_Store

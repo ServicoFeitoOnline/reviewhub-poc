@@ -1,0 +1,224 @@
+<div class="page-heading">
+  <div>
+    <h1>{{ exceptions ? 'Exceções' : 'Pull requests' }}</h1>
+    <p>
+      {{ exceptions ? 'Pedidos de exceção que aguardam uma decisão.' : 'Acompanhe as revisões automáticas dos
+      seus projetos.' }}
+    </p>
+  </div>
+  @if (canCreate()) {
+  <button type="button" class="btn primary" (click)="creating.set(true)">
+    <rh-icon name="git-pull-request" [size]="18" /> Nova revisão
+  </button>
+  }
+</div>
+
+@if (!exceptions) {
+<app-review-summary
+  [reviews]="reviews()"
+  [today]="now()"
+  [selected]="filters().state"
+  (selectState)="changeFilters({ state: $event })"
+/>
+}
+
+<section class="card table-card" aria-label="Resultados">
+  <div class="filters">
+    <label class="search">
+      <rh-icon name="search" [size]="17" />
+      <input
+        #search
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar por título, ID ou autor..."
+        aria-label="Buscar por título, ID ou autor"
+        aria-keyshortcuts="/"
+        [ngModel]="filters().text"
+        (ngModelChange)="changeFilters({ text: $event })"
+      />
+      <kbd>/</kbd>
+    </label>
+    <div class="grow"></div>
+    @if (!exceptions) {
+    <label class="select small-select">
+      <select
+        aria-label="Filtrar por status"
+        [ngModel]="filters().state"
+        (ngModelChange)="changeFilters({ state: $event })"
+      >
+        <option value="">Todos os status</option>
+        @for (option of stateOptions; track option[0]) {
+        <option [value]="option[0]">{{ option[1].label }}</option>
+        }
+      </select>
+      <rh-icon name="chevron-down" [size]="15" />
+    </label>
+    }
+    <button
+      type="button"
+      class="btn secondary"
+      [class.on]="showMore() || advancedCount() > 0"
+      [attr.aria-expanded]="showMore()"
+      aria-controls="more-filters"
+      (click)="showMore.set(!showMore())"
+    >
+      <rh-icon name="sliders-horizontal" [size]="17" /> Filtros @if (advancedCount()) {
+      <span>({{ advancedCount() }})</span> }
+    </button>
+  </div>
+  <div class="advanced" id="more-filters" [hidden]="!showMore()">
+    <label
+      >Plataforma
+      <span class="select">
+        <select [ngModel]="filters().platform" (ngModelChange)="changeFilters({ platform: $event })">
+          <option value="">Todas as plataformas</option>
+          @for (platform of platforms(); track platform) {
+          <option [value]="platform">{{ platform }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="15" />
+      </span>
+    </label>
+    <label
+      >Pipeline
+      <span class="select">
+        <select [ngModel]="filters().pipeline" (ngModelChange)="changeFilters({ pipeline: $event })">
+          <option value="">Todas as pipelines</option>
+          @for (pipeline of pipelines(); track pipeline) {
+          <option [value]="pipeline">{{ pipeline }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="15" />
+      </span>
+    </label>
+    <label
+      >Última atualização
+      <span class="select">
+        <select [ngModel]="filters().days" (ngModelChange)="changeFilters({ days: $event })">
+          <option [ngValue]="0">Todo o período</option>
+          @for (period of periods; track period.days) {
+          <option [ngValue]="period.days">{{ period.label }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="15" />
+      </span>
+    </label>
+    <button type="button" class="btn link" (click)="clearFilters()">
+      <rh-icon name="x" [size]="16" /> Limpar filtros
+    </button>
+  </div>
+
+  @if (rows().length) {
+  <table class="prs" aria-label="Pull requests">
+    <thead>
+      <tr>
+        <th scope="col">Pull request</th>
+        <th scope="col" class="author-col">Autor</th>
+        <th scope="col" class="small-col">CI</th>
+        <th scope="col" class="small-col">IA</th>
+        <th scope="col">Status</th>
+        <th
+          scope="col"
+          class="date-col"
+          [attr.aria-sort]="filters().newestFirst ? 'descending' : 'ascending'"
+        >
+          <button type="button" class="sort" (click)="changeFilters({ newestFirst: !filters().newestFirst })">
+            Atualização <rh-icon [name]="filters().newestFirst ? 'arrow-down' : 'arrow-up'" [size]="14" />
+          </button>
+        </th>
+        <th scope="col" aria-label="Abrir PR"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (review of rows(); track review.id) { @let project = projects().get(review.projectId);
+      <tr>
+        <td>
+          <div class="pr-name">
+            <app-platform-logo [platform]="project?.platform || 'Git'" />
+            <div>
+              <a
+                class="subject"
+                [routerLink]="['/pull-requests', review.id]"
+                [queryParams]="exceptions ? { origem: 'excecoes' } : null"
+                [title]="review.title"
+              >
+                {{ review.title }}
+              </a>
+              <div class="meta">#{{ review.id }} <b>·</b> {{ project?.name }}</div>
+            </div>
+          </div>
+        </td>
+        <td class="author-col">
+          <span class="inline author" [title]="review.authorName">
+            <span [class]="'avatar small a-' + review.authorId">{{ initials(review.authorName) }}</span>
+            <span>{{ review.authorName }}</span>
+          </span>
+        </td>
+        <td class="small-col">
+          <span
+            class="checkmark"
+            [class]="review.ciState"
+            role="img"
+            [title]="'CI · ' + states[review.ciState].label"
+            [attr.aria-label]="'CI · ' + states[review.ciState].label"
+          >
+            <rh-icon [name]="states[review.ciState].icon" [size]="19" />
+          </span>
+        </td>
+        <td class="small-col">
+          <span
+            class="checkmark"
+            [class]="review.aiState"
+            role="img"
+            [title]="'IA · ' + states[review.aiState].label"
+            [attr.aria-label]="'IA · ' + states[review.aiState].label"
+          >
+            <rh-icon [name]="states[review.aiState].icon" [size]="19" />
+          </span>
+        </td>
+        <td>
+          <span class="pill" [class]="review.state">
+            <i></i>{{ exceptions ? 'Em contestação' : states[review.state].label }}
+          </span>
+          @if (!exceptions && review.hasRequest) {
+          <span class="pending-mark" role="img" aria-label="Exceção solicitada" title="Exceção solicitada">
+            <rh-icon name="message-square" [size]="14" />
+          </span>
+          }
+        </td>
+        <td class="date-col time" [title]="(review.updated | date: 'dd/MM/yyyy, HH:mm') || ''">
+          <time [attr.datetime]="review.updated">{{ relativeDate(review.updated) }}</time>
+        </td>
+        <td class="go"><rh-icon name="chevron-right" [size]="17" /></td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  <app-review-pagination
+    [total]="filtered().length"
+    [page]="page()"
+    [size]="pageSize"
+    (selectPage)="changeFilters({ page: $event })"
+  />
+  } @else {
+  <div class="empty" role="status">
+    <rh-icon name="inbox" [size]="34" />
+    @if (reviews().length) {
+    <h3>Nenhum PR encontrado</h3>
+    <p>Tente outro termo de busca ou remova os filtros.</p>
+    <button type="button" class="btn secondary" (click)="clearFilters()">Limpar filtros</button>
+    } @else if (exceptions) {
+    <h3>Nenhuma exceção pendente</h3>
+    <p>Não há solicitações aguardando decisão nesta seleção.</p>
+    <a class="btn secondary" routerLink="/pull-requests">Ver pull requests</a>
+    } @else {
+    <h3>Nenhuma revisão por aqui</h3>
+    <p>Os PRs dos projetos selecionados aparecerão nesta lista.</p>
+    }
+  </div>
+  }
+</section>
+
+@if (creating()) {
+<app-new-review (dismiss)="creating.set(false)" />
+}

@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+.ins-label,
+.ins-explain {
+  overflow-wrap: anywhere;
+}
+.ins-explain p {
+  white-space: pre-line;
+}
+.ins-rule summary > rh-icon {
+  color: var(--muted);
+  justify-self: end;
+}
+.ins-rule[open] summary > rh-icon {
+  transform: rotate(180deg);
+}
+.ins-select {
+  max-width: 100%;
+}
+.ins-select select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.rule-entry {
+  position: relative;
+}
+.editable summary {
+  padding-right: 72px;
+}
+.rule-control {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+}
+
+.required {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  cursor: help;
+}
+
+@media (max-width: 820px) {
+  .ins-rule .ins-rule-name {
+    overflow-wrap: anywhere;
+  }
+  .ins-rule summary > rh-icon {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .editable summary {
+    padding-right: 54px;
+  }
+  .rule-control {
+    right: 10px;
+    top: 12px;
+  }
+}
