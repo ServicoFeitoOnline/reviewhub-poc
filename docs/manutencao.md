@@ -1,19 +1,34 @@
 # Manutenção do ReviewHub
 
+## Como acompanhar uma requisição
+
+A solução tem um projeto de API. O código da aplicação usa português. Os nomes das rotas, dos campos JSON, das configurações de integração e das colunas PostgreSQL preservam os contratos existentes.
+
+Cada tipo em [DTOs](../api/DTOs/) tem um arquivo próprio com o sufixo `DTO`. Por exemplo, [DecisaoRevisaoDTO.cs](../api/DTOs/DecisaoRevisaoDTO.cs) define os dados que o Angular envia quando alguém decide uma revisão.
+
+Os controllers recebem [interfaces de serviços](../api/Servicos/Interfaces/) e os serviços acessam o banco pelas [interfaces de repositórios](../api/Repositorios/Interfaces/). O [Program.cs](../api/Program.cs) associa cada interface à implementação usada durante a requisição. Ao adicionar um método público, atualize a interface e a implementação correspondente.
+
+Para acompanhar um pedido de exceção, siga o caminho de `POST /api/reviews/{id}/actions`.
+
+1. [RevisoesController.DecidirAsync](../api/Controllers/RevisoesController.cs) recebe o pedido e devolve a resposta HTTP. O [filtro de sessão](../api/Filtros/FiltroSessao.cs) já verificou a conta.
+2. [ServicoRevisoes.DecidirAsync](../api/Servicos/ServicoRevisoes.cs) consulta o PR, verifica a permissão, compara a versão e valida o commit. [FluxoRevisao](../api/Dominio/FluxoRevisao.cs) define as ações permitidas e aplica a decisão.
+3. [RepositorioRevisoes](../api/Repositorios/RepositorioRevisoes.cs) executa o SQL pelo Dapper. O `UPDATE` exige a versão anterior. Se outro usuário já mudou o PR, a API devolve HTTP 409. Quando a decisão também gera uma entrega, [RepositorioEntregas](../api/Repositorios/RepositorioEntregas.cs) grava ambas na mesma transação.
+
+Nos repositórios, escreva a consulta SQL com parâmetros como `@Id` e passe os valores em `CommandDefinition`. Use `QuerySingleOrDefaultAsync` para uma linha opcional, `QueryAsync` para listas e `ExecuteAsync` para gravar. Os valores fornecidos pelo usuário devem sempre ser parâmetros.
+
 ## Onde alterar cada comportamento
 
 | Necessidade | Ponto de entrada |
 | --- | --- |
-| Entender o estado de aprovação | [Review.cs](../api/Domain/Review.cs) calcula o resultado do PR e de cada origem. |
-| Mudar uma ação ou sua permissão | [ReviewWorkflow.cs](../api/Domain/ReviewWorkflow.cs) oferece as ações e valida as decisões. [ReviewCommands.cs](../api/Reviews/ReviewCommands.cs) confere escopo, versão e SHA. |
-| Editar regras do projeto | Use **Regras de revisão**. Para um novo tipo de verificação, veja [RuleIds.cs](../api/Domain/RuleIds.cs), [Project.cs](../api/Data/Project.cs) e o contrato da origem. |
-| Ajustar as integrações | [Hooks.cs](../api/Reviews/Hooks.cs) recebe os eventos. [RepositorySync.cs](../api/Delivery/RepositorySync.cs) concilia versão, CI e IA. Os adaptadores ficam em [Integrations](../api/Integrations/). |
-| Alterar e-mail ou repetição de falhas | [Mailer.cs](../api/Delivery/Mailer.cs) e [DeliveryWorker.cs](../api/Delivery/DeliveryWorker.cs). |
-| Revisar autenticação e permissões | [Session.cs](../api/Access/Session.cs), [Account.cs](../api/Data/Account.cs) e [Administration.cs](../api/Access/Administration.cs). |
-| Entender o que chega ao navegador | [WorkspaceQuery.cs](../api/Reviews/WorkspaceQuery.cs) limita os dados ao usuário. [models.ts](../web/src/app/core/models.ts) descreve a resposta e [workspace.ts](../web/src/app/core/workspace.ts) centraliza as chamadas. |
+| Entender o estado de aprovação | [Revisao.cs](../api/Dominio/Revisao.cs) calcula o resultado do PR e de cada origem. |
+| Editar regras do projeto | Use **Regras de revisão**. Para uma nova regra, veja [CodigosRegra.cs](../api/Dominio/CodigosRegra.cs), [CatalogoRegras.cs](../api/Dominio/CatalogoRegras.cs) e [ServicoProjetos.cs](../api/Servicos/ServicoProjetos.cs). |
+| Ajustar as integrações | [IntegracoesController.cs](../api/Controllers/IntegracoesController.cs) recebe os eventos. [ServicoSincronizacao.cs](../api/Servicos/ServicoSincronizacao.cs) concilia versão, CI e IA. Os clientes ficam em [Integracoes](../api/Integracoes/). |
+| Alterar e-mail ou repetição de falhas | [ServicoEmail.cs](../api/Integracoes/ServicoEmail.cs) e [ServicoEntregas.cs](../api/Servicos/ServicoEntregas.cs). |
+| Revisar autenticação e permissões | [ServicoSessao.cs](../api/Servicos/ServicoSessao.cs), [Conta.cs](../api/Dominio/Conta.cs) e [ServicoContas.cs](../api/Servicos/ServicoContas.cs). |
+| Entender o que chega ao navegador | [ServicoPainel.cs](../api/Servicos/ServicoPainel.cs) limita os dados ao usuário. [models.ts](../web/src/app/core/models.ts) descreve a resposta e [workspace.ts](../web/src/app/core/workspace.ts) centraliza as chamadas. |
 | Alterar uma página | Procure a rota em [routes.ts](../web/src/app/routes.ts) e abra o componente correspondente. Componentes compartilhados ficam em [shared](../web/src/app/shared/). |
 | Mudar o visual | [styles.css](../web/src/styles.css) importa os estilos globais por assunto. Cores e tipografia estão em [base.css](../web/src/styles/base.css). Cada página pode ter seu próprio CSS. |
-| Alterar os dados iniciais | [local.sql](../api/Data/Seed/local.sql) contém as contas, os projetos e os comandos de inserção. [LocalSeed.cs](../api/Data/Seed/LocalSeed.cs) envia ao SQL as regras de [Project.cs](../api/Data/Project.cs) e os PRs com histórico de [LocalHistory.cs](../api/Domain/Local/LocalHistory.cs). |
+| Alterar os dados iniciais | [local.sql](../api/Dados/CargaInicial/local.sql) contém as contas, os projetos e os comandos de inserção. [CargaLocal.cs](../api/Dados/CargaInicial/CargaLocal.cs) envia ao SQL as regras e os PRs de [HistoricoLocal.cs](../api/Dominio/Local/HistoricoLocal.cs). |
 
 ## Como uma revisão evolui
 
@@ -27,9 +42,9 @@ Decisões permanecem válidas apenas no mesmo SHA e para achados iguais. Um comm
 
 ## Persistência e operação
 
-- O servidor usa EF Core com Npgsql. Contas, projetos, regras, relatórios e entregas têm tabelas próprias. A tabela de PRs guarda cada revisão e seu histórico em uma coluna `jsonb`, com índices de acesso e uma versão para concorrência. A sequência `review_ids` reserva um número por PR, inclusive em criações simultâneas.
-- [Initialize.cs](../api/Data/Initialize.cs) aplica as migrações e abre uma transação para a primeira carga. O SQL faz parte do assembly da API e recebe parâmetros gerados no início. O perfil local exige `Development` e `LocalAccess=true`. Em produção, use uma base separada e as variáveis do primeiro administrador indicadas no [README](../README.md).
-- Ao mudar o schema, gere uma migração com o CLI do EF Core 10. Revise o SQL, prepare um backup e valide com um banco vazio e uma cópia do banco anterior. A inicialização aplica as migrações pendentes. Preserve a compatibilidade de leitura do JSON dos PRs antigos, inclusive os valores numéricos dos enums.
+- O Dapper executa os comandos SQL e o Npgsql fornece a conexão com o PostgreSQL. A tabela de PRs guarda cada revisão e seu histórico em uma coluna `jsonb`, com índices de acesso e uma versão para concorrência. A sequência `review_ids` reserva um número por PR, inclusive em criações simultâneas.
+- [InicializacaoBanco.cs](../api/Dados/InicializacaoBanco.cs) aplica os scripts pendentes em ordem de nome, registra cada arquivo na tabela `reviewhub_migracoes` e verifica se a base precisa da primeira carga. A transação protege essas etapas. O perfil local exige `Development` e `LocalAccess=true`. Em produção, use uma base separada e as variáveis do primeiro administrador indicadas no [README](../README.md).
+- Para mudar o esquema, adicione um novo arquivo numerado em [Dados/Migracoes](../api/Dados/Migracoes/), por exemplo `002_indice_revisoes.sql`. Preserve os arquivos já aplicados. O projeto inclui os scripts automaticamente ao compilar. Revise o SQL, prepare um backup e valide em um banco vazio e em uma cópia do banco anterior. Preserve a compatibilidade do JSON dos PRs antigos, inclusive os códigos numéricos dos enums.
 - Use uma instância por banco. A fila tenta novamente entregas que falharam. O envio externo pode se repetir se o processo parar depois de enviar e antes de registrar o sucesso. Para operar com várias réplicas, primeiro implemente reserva distribuída das tarefas.
 - O painel carrega os PRs autorizados e seu histórico em uma resposta. A busca e a paginação são feitas no cliente. Antes de um uso com alto volume, meça o tamanho da resposta e migre a paginação e os indicadores para consultas no servidor.
 

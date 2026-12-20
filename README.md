@@ -2,6 +2,8 @@
 
 O ReviewHub centraliza revisões de pull requests, pedidos de exceção e decisões por projeto. A aplicação usa ASP.NET Core 10, Angular 21 e PostgreSQL 17. O servidor controla permissões, grava o histórico e publica o resultado de cada commit quando as integrações estão configuradas.
 
+A API segue o fluxo [Controllers](api/Controllers/) → [Serviços](api/Servicos/) → [Repositórios](api/Repositorios/). O Dapper executa SQL parametrizado usando o driver Npgsql. Veja o [guia de manutenção](docs/manutencao.md) para acompanhar uma revisão pelo código.
+
 ## Iniciar no Mac
 
 Com [Homebrew](https://brew.sh/) e o [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) instalados, abra o Terminal.
@@ -42,7 +44,7 @@ Para desenvolver a interface com atualização automática, deixe a API em execu
 
 ## O que acontece com os dados
 
-- A API aplica as [migrações](api/Data/Migrations/) ao iniciar. Com `Development` e `LocalAccess=true`, a primeira execução em banco vazio roda a [carga SQL](api/Data/Seed/local.sql) com 5 contas, 4 projetos, 40 regras e 16 PRs. A API fornece os parâmetros ao SQL automaticamente. Não é preciso abrir o pgAdmin nem importar arquivos.
+- A API aplica as [migrações SQL](api/Dados/Migracoes/) ao iniciar. Com `Development` e `LocalAccess=true`, a primeira execução em banco vazio roda a [carga SQL](api/Dados/CargaInicial/local.sql) com 5 contas, 4 projetos, 40 regras e 16 PRs. A API fornece os parâmetros ao SQL automaticamente. Não é preciso abrir o pgAdmin nem importar arquivos.
 - Cada computador mantém seus próprios dados. Reiniciar preserva o histórico e as alterações locais. Para testar do início, aponte a API para outro banco vazio.
 - As decisões, permissões e mudanças de regra ficam gravadas. Os quatro projetos iniciais usam um catálogo local de branches, resultados de CI e achados de revisão. Registrar uma correção nesses projetos cria uma nova revisão local.
 - **Projetos e integrações** permite cadastrar outros repositórios. Os PRs integrados entram por webhook ou resultado de CI. Uma correção real chega por um novo commit no provedor.

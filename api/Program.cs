@@ -3,64 +3,103 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using ReviewHub;
-using ReviewHub.Access;
-using ReviewHub.Data;
-using ReviewHub.Delivery;
-using ReviewHub.Integrations;
-using ReviewHub.Reviews;
+using Microsoft.AspNetCore.Mvc;
+using Npgsql;
+using ReviewHub.Controllers;
+using ReviewHub.Dados;
+using ReviewHub.Dominio;
+using ReviewHub.Filtros;
+using ReviewHub.Integracoes;
+using ReviewHub.Middlewares;
+using ReviewHub.Repositorios;
+using ReviewHub.Repositorios.Interfaces;
+using ReviewHub.SegundoPlano;
+using ReviewHub.Servicos;
+using ReviewHub.Servicos.Interfaces;
 
-const int maxRequestBytes = 2 * 1024 * 1024;
-const int signInLimitPerMinute = 30;
-const int sessionHours = 8;
-WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-RunMode mode = new(builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("LocalAccess"));
-string? connection = builder.Configuration.GetConnectionString("ReviewHub");
-if (string.IsNullOrWhiteSpace(connection))
+const int limiteBytesRequisicao = 2 * 1024 * 1024;
+const int limiteLoginsPorMinuto = 30;
+const int duracaoSessaoHoras = 8;
+
+WebApplicationBuilder construtor = WebApplication.CreateBuilder(args);
+IConfiguration configuracao = construtor.Configuration;
+ModoExecucao modo = new(construtor.Environment.IsDevelopment() && configuracao.GetValue<bool>("LocalAccess"));
+string? conexao = configuracao.GetConnectionString("ReviewHub");
+if (string.IsNullOrWhiteSpace(conexao))
     throw new InvalidOperationException("Configure a conexão PostgreSQL em ConnectionStrings__ReviewHub. Consulte o README.");
 
-builder.WebHost.ConfigureKestrel(server =>
+construtor.WebHost.ConfigureKestrel(servidor =>
 {
-    server.AddServerHeader = false;
-    server.Limits.MaxRequestBodySize = maxRequestBytes;
-});
-builder.Services.AddSingleton(mode);
-builder.Services.AddDbContext<ReviewDb>(options => options.UseNpgsql(connection));
-builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, false)));
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
-builder.Services.AddScoped<Session>();
-builder.Services.AddScoped<Administration>();
-builder.Services.AddScoped<WorkspaceQuery>();
-builder.Services.AddScoped<Mailer>();
-builder.Services.AddScoped<RepositorySync>();
-builder.Services.AddReviewIntegrations();
-builder.Services.AddHostedService<DeliveryWorker>();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
-{
-    options.Cookie.Name = mode.Local ? "ReviewHub.Local" : "ReviewHub.Session";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = mode.Local ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = TimeSpan.FromHours(sessionHours);
-});
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy(HttpApi.LoginPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = signInLimitPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    servidor.AddServerHeader = false;
+    servidor.Limits.MaxRequestBodySize = limiteBytesRequisicao;
 });
 
-WebApplication app = builder.Build();
-await app.DatabaseAsync(mode);
-app.Use(HttpApi.Guard);
-app.UseRateLimiter();
-app.UseAuthentication();
-app.UseStaticFiles();
-app.MapReviewHub();
-app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
-await app.RunAsync();
+IServiceCollection servicos = construtor.Services;
+servicos.AddSingleton(modo);
+servicos.AddSingleton(_ => NpgsqlDataSource.Create(conexao));
+servicos.AddScoped(provedor => provedor.GetRequiredService<NpgsqlDataSource>().CreateConnection());
+
+servicos.AddScoped<IRepositorioContas, RepositorioContas>();
+servicos.AddScoped<IRepositorioProjetos, RepositorioProjetos>();
+servicos.AddScoped<IRepositorioRevisoes, RepositorioRevisoes>();
+servicos.AddScoped<IRepositorioPipelines, RepositorioPipelines>();
+servicos.AddScoped<IRepositorioEntregas, RepositorioEntregas>();
+
+servicos.AddScoped<IPasswordHasher<Conta>, PasswordHasher<Conta>>();
+servicos.AddScoped<IServicoSessao, ServicoSessao>();
+servicos.AddScoped<IServicoContas, ServicoContas>();
+servicos.AddScoped<IServicoProjetos, ServicoProjetos>();
+servicos.AddScoped<IServicoRevisoes, ServicoRevisoes>();
+servicos.AddScoped<IServicoPainel, ServicoPainel>();
+servicos.AddScoped<IServicoPipeline, ServicoPipeline>();
+servicos.AddScoped<IServicoWebhook, ServicoWebhook>();
+servicos.AddScoped<IServicoEntregas, ServicoEntregas>();
+servicos.AddScoped<IServicoSincronizacao, ServicoSincronizacao>();
+servicos.AddScoped<IServicoEmail, ServicoEmail>();
+servicos.AdicionarIntegracoes();
+servicos.AddHostedService<ProcessadorEntregas>();
+
+servicos.AddControllers(opcoes =>
+{
+    opcoes.Filters.Add<FiltroSessao>();
+    opcoes.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+}).AddJsonOptions(opcoes =>
+{
+    opcoes.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, false));
+}).ConfigureApiBehaviorOptions(opcoes =>
+{
+    opcoes.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { message = "Requisição inválida." });
+});
+
+servicos.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(opcoes =>
+{
+    opcoes.Cookie.Name = modo.Local ? "ReviewHub.Local" : "ReviewHub.Session";
+    opcoes.Cookie.HttpOnly = true;
+    opcoes.Cookie.SameSite = SameSiteMode.Strict;
+    opcoes.Cookie.SecurePolicy = modo.Local ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    opcoes.ExpireTimeSpan = TimeSpan.FromHours(duracaoSessaoHoras);
+});
+servicos.AddRateLimiter(opcoes =>
+{
+    opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opcoes.AddPolicy(SessaoController.PoliticaLogin, contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limiteLoginsPorMinuto,
+            Window = TimeSpan.FromMinutes(1)
+        }));
+});
+
+WebApplication aplicacao = construtor.Build();
+await aplicacao.InicializarBancoAsync(modo);
+aplicacao.UseMiddleware<TratamentoErros>();
+aplicacao.UseMiddleware<ProtecaoRequisicao>();
+aplicacao.UseRouting();
+aplicacao.UseRateLimiter();
+aplicacao.UseAuthentication();
+aplicacao.UseStaticFiles();
+aplicacao.MapControllers();
+aplicacao.MapFallback("/api/{**caminho}", () => Results.NotFound());
+aplicacao.MapFallbackToFile("index.html");
+await aplicacao.RunAsync();

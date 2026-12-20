@@ -1,0 +1,88 @@
+using ReviewHub.Dominio;
+using ReviewHub.DTOs;
+using ReviewHub.Repositorios.Interfaces;
+using ReviewHub.Servicos.Interfaces;
+using ReviewHub.Validacoes;
+
+namespace ReviewHub.Servicos;
+
+public sealed class ServicoProjetos(IServicoSessao sessao, IRepositorioProjetos projetos) : IServicoProjetos
+{
+    public async Task SalvarAsync(EdicaoProjetoDTO dados, CancellationToken token)
+    {
+        sessao.ExigirAdministradorGlobal();
+        string id = Validacao.Obrigatorio(dados.Id, "o identificador");
+        string repositorio = Validacao.Obrigatorio(dados.Repositorio, "o repositório");
+        ValidarOrigem(id, dados.Plataforma, repositorio);
+
+        string nome = Validacao.Obrigatorio(dados.Nome, "o nome");
+        string tecnologia = Validacao.Obrigatorio(dados.Tecnologia, "a tecnologia");
+        string pipeline = Validacao.Obrigatorio(dados.Pipeline, "a pipeline");
+        string email = Validacao.Email(dados.EmailResponsavel);
+
+        Projeto? projeto = await projetos.ObterAsync(id, token);
+        if (projeto is null)
+        {
+            if (dados.Versao is not null) throw new DadosDesatualizadosException();
+            if (await projetos.ExisteRepositorioAsync(dados.Plataforma, repositorio, token))
+                throw new RegraNegocioException("Já existe um projeto para esse repositório.");
+
+            projeto = new Projeto
+            {
+                Id = id,
+                Nome = nome,
+                Tecnologia = tecnologia,
+                Pipeline = pipeline,
+                Plataforma = dados.Plataforma,
+                Repositorio = repositorio,
+                EmailResponsavel = email,
+                Regras = CatalogoRegras.ParaProjeto(id)
+            };
+            await projetos.InserirAsync(projeto, token);
+        }
+        else
+        {
+            if (dados.Versao is null) throw new RegraNegocioException("Este identificador já está em uso.");
+            if (dados.Versao != projeto.Versao) throw new DadosDesatualizadosException();
+            if (projeto.Plataforma != dados.Plataforma || projeto.Repositorio != repositorio)
+                throw new RegraNegocioException("Cadastre um novo projeto para usar outro repositório.");
+
+            projeto.Nome = nome;
+            projeto.EmailResponsavel = email;
+            projeto.Pipeline = pipeline;
+            projeto.Tecnologia = tecnologia;
+            await projetos.AtualizarAsync(projeto, token);
+        }
+    }
+
+    public async Task SalvarRegraAsync(string id, string codigo, EdicaoRegraDTO dados, CancellationToken token)
+    {
+        if (!sessao.Atual.PodeAdministrar(id)) throw new AcessoNegadoException();
+
+        Projeto projeto = await projetos.ObterComRegrasAsync(id, token) ?? throw new NaoEncontradoException();
+        RegraProjeto regra = projeto.Regras.FirstOrDefault(item => item.Codigo == codigo)
+            ?? throw new NaoEncontradoException();
+        if (dados.Versao != projeto.Versao) throw new DadosDesatualizadosException();
+        if (!dados.Ativa && codigo is CodigosRegra.Compilacao or CodigosRegra.Teste)
+            throw new RegraNegocioException("Compilação e testes são verificações obrigatórias.");
+
+        if (regra.Definicao.Origem == OrigemVerificacao.IA)
+            regra.Descricao = Validacao.Obrigatorio(dados.Descricao, "a instrução", Validacao.LimiteRegra);
+
+        regra.Ativa = dados.Ativa;
+        if (!projeto.Regras.Any(item => item.Ativa && item.Definicao.Origem == OrigemVerificacao.IA))
+            throw new RegraNegocioException("Mantenha ao menos uma regra de IA ativa.");
+
+        await projetos.AtualizarRegraAsync(projeto, regra, token);
+    }
+
+    private static void ValidarOrigem(string id, string plataforma, string repositorio)
+    {
+        if (!Validacao.IdentificadorProjeto().IsMatch(id))
+            throw new RegraNegocioException("Use letras minúsculas, números e hífens no identificador.");
+
+        if (plataforma is not ("GitLab" or "Bitbucket") || !Validacao.CaminhoRepositorio().IsMatch(repositorio) ||
+            (plataforma == "Bitbucket" && repositorio.Count(caractere => caractere == '/') != 1))
+            throw new RegraNegocioException("Informe a plataforma e o caminho do repositório, como equipe/projeto.");
+    }
+}
