@@ -35,7 +35,8 @@ public sealed class RepositorioPipelines(NpgsqlConnection conexao, IRepositorioE
         };
     }
 
-    public async Task<bool> RegistrarSeMaisRecenteAsync(RelatorioPipeline relatorio, CancellationToken token)
+    public async Task<bool> RegistrarSeMaisRecenteAsync(
+        RelatorioPipeline relatorio, Entrega sincronizacao, CancellationToken token)
     {
         // O PostgreSQL compara as versões na própria gravação. Uma execução atrasada
         // não sobrescreve a atual nem agenda outra sincronização.
@@ -63,7 +64,6 @@ public sealed class RepositorioPipelines(NpgsqlConnection conexao, IRepositorioE
 
         if (await conexao.ExecuteAsync(comando) == 0) return false;
 
-        Entrega sincronizacao = Entrega.Sincronizar(relatorio.ProjetoId, relatorio.IdExterno);
         await entregas.InserirAsync(sincronizacao, token, transacao);
         await transacao.CommitAsync(token);
         return true;

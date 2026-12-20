@@ -6,8 +6,5 @@ namespace ReviewHub.DTOs;
 public sealed record DecisaoPipelineDTO(
     [property: JsonPropertyName("state")] EstadoRevisao Estado,
     string Sha,
-    [property: JsonPropertyName("run")] long Execucao)
-{
-    [JsonPropertyName("allowMerge")]
-    public bool PodeIntegrar => Estado == EstadoRevisao.Aprovado;
-}
+    [property: JsonPropertyName("run")] long Execucao,
+    [property: JsonPropertyName("allowMerge")] bool PodeIntegrar);

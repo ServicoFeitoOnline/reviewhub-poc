@@ -1,7 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using ReviewHub.Dominio;
 using ReviewHub.DTOs;
 
 namespace ReviewHub.Integracoes;
@@ -31,7 +30,7 @@ internal sealed class RevisorOpenAI(IConfiguration configuracao, ClienteHttpProv
     private string? Modelo => configuracao["OpenAI:Model"];
     public bool Configurado => ClienteHttpProvedor.TokenValido(ChaveApi) && !string.IsNullOrWhiteSpace(Modelo);
 
-    public async Task<List<Verificacao>> RevisarAsync(
+    public async Task<List<OcorrenciaRevisaoDTO>> RevisarAsync(
         DadosPullRequestDTO pr,
         IReadOnlyList<InstrucaoRevisaoDTO> regras,
         CancellationToken cancelamento)
@@ -66,7 +65,7 @@ internal sealed class RevisorOpenAI(IConfiguration configuracao, ClienteHttpProv
 
         JsonElement resposta = await http.LerJsonAsync(requisicao, cancelamento);
         JsonElement relatorio = LerRelatorio(resposta);
-        return EsquemaRevisao.Validar(relatorio, alteracoes, regras);
+        return EsquemaRevisao.Validar(relatorio, alteracoes);
     }
 
     private static JsonElement LerRelatorio(JsonElement resposta)

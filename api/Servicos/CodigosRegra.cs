@@ -1,6 +1,6 @@
-namespace ReviewHub.Dominio;
+namespace ReviewHub.Servicos;
 
-public static class CodigosRegra
+internal static class CodigosRegra
 {
     public const string Compilacao = "BUILD-01";
     public const string Teste = "TEST-01";

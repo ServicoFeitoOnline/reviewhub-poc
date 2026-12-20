@@ -1,6 +1,8 @@
-namespace ReviewHub.Dominio;
+using ReviewHub.Dominio;
 
-public static class CatalogoRegras
+namespace ReviewHub.Servicos;
+
+internal static class CatalogoRegras
 {
     internal static IReadOnlyList<DefinicaoRegra> Definicoes { get; } =
     [
@@ -17,6 +19,17 @@ public static class CatalogoRegras
     ];
 
     public static DefinicaoRegra Obter(string codigo) => Definicoes.Single(regra => regra.Codigo == codigo);
+
+    public static bool PermiteBloqueioPorIa(string codigo) => codigo == CodigosRegra.Arquitetura;
+
+    public static EstadoRevisao NivelDaFalha(DefinicaoRegra regra)
+    {
+        if (!regra.Bloqueante) return EstadoRevisao.Aviso;
+        if (regra.Origem == OrigemVerificacao.IA && !PermiteBloqueioPorIa(regra.Codigo))
+            return EstadoRevisao.Aviso;
+
+        return EstadoRevisao.Bloqueado;
+    }
 
     public static List<RegraProjeto> ParaProjeto(string projetoId) =>
         Definicoes.Select(regra => new RegraProjeto

@@ -1,4 +1,6 @@
-namespace ReviewHub.Dominio;
+using ReviewHub.Dominio;
+
+namespace ReviewHub.Servicos;
 
 internal static class ResultadosRevisao
 {
@@ -22,12 +24,15 @@ internal static class ResultadosRevisao
 
             // Integrações não podem conceder exceções. Só o servidor pode reaproveitar uma
             // decisão anterior, para o mesmo commit e a mesma ocorrência sem alterações.
-            Verificacao semDecisao = verificacao.SemDecisao();
+            Verificacao semDecisao = SemDecisao(verificacao);
             Verificacao? anterior = anterioresDoCommit?.Find(item => item.Id == semDecisao.Id);
-            resultados.Add(anterior is not null && anterior.SemDecisao() == semDecisao ? anterior : semDecisao);
+            resultados.Add(anterior is not null && SemDecisao(anterior) == semDecisao ? anterior : semDecisao);
         }
         return resultados;
     }
+
+    private static Verificacao SemDecisao(Verificacao verificacao) =>
+        verificacao with { Resolucao = null, Motivo = null, Decisao = null };
 
     private static void ValidarVerificacao(Verificacao verificacao)
     {
@@ -38,7 +43,7 @@ internal static class ResultadosRevisao
         }
 
         if (verificacao is { Origem: OrigemVerificacao.IA, Nivel: EstadoRevisao.Bloqueado } &&
-            (verificacao.Regra != CodigosRegra.Arquitetura ||
+            (!CatalogoRegras.PermiteBloqueioPorIa(verificacao.Regra) ||
              string.IsNullOrWhiteSpace(verificacao.Arquivo) || verificacao.Linha is not > 0))
         {
             throw new RegraNegocioException($"O bloqueio por IA exige a regra {CodigosRegra.Arquitetura}, arquivo e linha.");
@@ -61,7 +66,8 @@ internal static class ResultadosRevisao
 
     internal static void RegistrarAprovacao(Revisao atual, Revisao? anterior)
     {
-        if (atual.Estado != EstadoRevisao.Aprovado || anterior?.Estado == EstadoRevisao.Aprovado) return;
+        if (SituacaoRevisao.Calcular(atual).Estado != EstadoRevisao.Aprovado) return;
+        if (anterior is not null && SituacaoRevisao.Calcular(anterior).Estado == EstadoRevisao.Aprovado) return;
 
         string texto = $"PR aprovado automaticamente no commit {atual.Sha}.";
         atual.Historico.Add(new EventoRevisao(atual.AtualizadoEm, FluxoRevisao.AutorSistema, texto, TipoEvento.Aprovacao));

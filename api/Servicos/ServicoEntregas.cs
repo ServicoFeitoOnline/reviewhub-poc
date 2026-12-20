@@ -1,4 +1,5 @@
 using ReviewHub.Dominio;
+using ReviewHub.DTOs;
 using ReviewHub.Integracoes;
 using ReviewHub.Repositorios.Interfaces;
 using ReviewHub.Servicos.Interfaces;
@@ -8,6 +9,7 @@ namespace ReviewHub.Servicos;
 public sealed class ServicoEntregas(
     IRepositorioEntregas entregas,
     IRepositorioProjetos projetos,
+    IServicoPermissoes permissoes,
     IServicoSincronizacao sincronizacao,
     IServicoEmail email,
     ILogger<ServicoEntregas> logger) : IServicoEntregas
@@ -19,7 +21,8 @@ public sealed class ServicoEntregas(
     public async Task ReagendarAsync(long id, Conta solicitante, CancellationToken token)
     {
         Entrega? entrega = await entregas.ObterAsync(id, token);
-        if (entrega is null || !solicitante.PodeAdministrar(entrega.ProjetoId)) throw new AcessoNegadoException();
+        if (entrega is null || !permissoes.PodeAdministrar(solicitante, entrega.ProjetoId))
+            throw new AcessoNegadoException();
         if (entrega.Estado != EstadoEntrega.Falhou) throw new DadosDesatualizadosException();
 
         entrega.Erro = null;
@@ -40,7 +43,7 @@ public sealed class ServicoEntregas(
 
         try
         {
-            ResultadoEntrega resultado = await ExecutarAsync(entrega, prazo.Token);
+            ResultadoEntregaDTO resultado = await ExecutarAsync(entrega, prazo.Token);
             entrega.Estado = resultado.Estado;
             entrega.Erro = null;
             entrega.Tentativas++;
@@ -55,14 +58,14 @@ public sealed class ServicoEntregas(
         return true;
     }
 
-    private async Task<ResultadoEntrega> ExecutarAsync(Entrega entrega, CancellationToken token)
+    private async Task<ResultadoEntregaDTO> ExecutarAsync(Entrega entrega, CancellationToken token)
     {
         Projeto projeto = await projetos.ObterComRegrasAsync(entrega.ProjetoId, token)
             ?? throw new IntegracaoException("O projeto da entrega não foi encontrado.");
         if (projeto.Local) throw new IntegracaoException("Integrações desativadas para este projeto.");
 
         return entrega.Tipo == TipoEntrega.Email
-            ? new ResultadoEntrega(await email.EnviarAsync(entrega, token))
+            ? new ResultadoEntregaDTO(await email.EnviarAsync(entrega, token))
             : await sincronizacao.ExecutarAsync(entrega, projeto, token);
     }
 

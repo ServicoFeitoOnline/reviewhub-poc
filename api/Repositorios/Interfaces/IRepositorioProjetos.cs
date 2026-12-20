@@ -8,7 +8,7 @@ public interface IRepositorioProjetos
 
     Task<Projeto?> ObterComRegrasAsync(string id, CancellationToken token);
 
-    Task<List<Projeto>> ListarComRegrasAsync(Conta conta, CancellationToken token);
+    Task<List<Projeto>> ListarComRegrasAsync(bool todos, string[] projetosIds, CancellationToken token);
 
     Task<int> ContarPorIdsAsync(List<string> ids, CancellationToken token);
 

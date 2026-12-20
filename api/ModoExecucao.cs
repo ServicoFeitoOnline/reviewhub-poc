@@ -1,3 +1,3 @@
-namespace ReviewHub.Dominio;
+namespace ReviewHub;
 
 public sealed record ModoExecucao(bool Local);

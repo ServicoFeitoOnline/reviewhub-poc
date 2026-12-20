@@ -23,12 +23,4 @@ public sealed class Conta
     public string? Bitbucket { get; set; }
     public Guid Versao { get; set; } = Guid.NewGuid();
     public DateTimeOffset? LeuAte { get; set; }
-
-    public bool AdministradorGlobal => Ativo && Perfil == Perfil.Administrador && TodosProjetos;
-    public bool TemAcesso(string projetoId) => Ativo && (TodosProjetos || ProjetosIds.Contains(projetoId));
-    public bool PodeAdministrar(string projetoId) => Perfil == Perfil.Administrador && TemAcesso(projetoId);
-    public bool PodeConsultar(Revisao revisao) =>
-        TemAcesso(revisao.ProjetoId) && (Perfil != Perfil.Solicitante || Id == revisao.AutorId);
-
-    public AutorRevisao Autor => new(Id, Nome, Perfil == Perfil.Administrador);
 }

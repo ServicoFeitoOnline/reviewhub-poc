@@ -27,14 +27,11 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
 
     public async Task<Projeto?> ObterComRegrasAsync(string id, CancellationToken token)
     {
-        List<Projeto> projetos = await ConsultarComRegrasAsync(false, [id], token);
+        List<Projeto> projetos = await ListarComRegrasAsync(false, [id], token);
         return projetos.SingleOrDefault();
     }
 
-    public Task<List<Projeto>> ListarComRegrasAsync(Conta conta, CancellationToken token) =>
-        ConsultarComRegrasAsync(conta.TodosProjetos, conta.ProjetosIds, token);
-
-    private async Task<List<Projeto>> ConsultarComRegrasAsync(
+    public async Task<List<Projeto>> ListarComRegrasAsync(
         bool todos, string[] projetosIds, CancellationToken token)
     {
         const string sql = $"""

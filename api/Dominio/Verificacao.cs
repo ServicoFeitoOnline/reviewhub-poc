@@ -14,7 +14,4 @@ public sealed record Verificacao(
     [property: JsonPropertyName("Suggestion")] string? Sugestao = null,
     [property: JsonPropertyName("Resolution")] Resolucao? Resolucao = null,
     [property: JsonPropertyName("Reason")] string? Motivo = null,
-    [property: JsonPropertyName("Decision")] string? Decisao = null)
-{
-    internal Verificacao SemDecisao() => this with { Resolucao = null, Motivo = null, Decisao = null };
-}
+    [property: JsonPropertyName("Decision")] string? Decisao = null);

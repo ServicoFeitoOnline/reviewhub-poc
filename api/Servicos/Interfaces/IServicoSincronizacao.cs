@@ -1,8 +1,9 @@
 using ReviewHub.Dominio;
+using ReviewHub.DTOs;
 
 namespace ReviewHub.Servicos.Interfaces;
 
 public interface IServicoSincronizacao
 {
-    Task<ResultadoEntrega> ExecutarAsync(Entrega entrega, Projeto projeto, CancellationToken token);
+    Task<ResultadoEntregaDTO> ExecutarAsync(Entrega entrega, Projeto projeto, CancellationToken token);
 }

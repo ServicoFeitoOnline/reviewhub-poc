@@ -2,11 +2,13 @@ using ReviewHub.Dominio;
 using ReviewHub.DTOs;
 using ReviewHub.Repositorios.Interfaces;
 using ReviewHub.Servicos.Interfaces;
+using ReviewHub.Servicos.Local;
 
 namespace ReviewHub.Servicos;
 
 public sealed class ServicoRevisoes(
     IServicoSessao sessao,
+    IServicoPermissoes permissoes,
     IRepositorioContas contas,
     IRepositorioProjetos projetos,
     IRepositorioRevisoes revisoes,
@@ -15,7 +17,7 @@ public sealed class ServicoRevisoes(
     public async Task<int> CriarAsync(NovaRevisaoDTO entrada, CancellationToken token)
     {
         Conta usuario = sessao.Atual;
-        if (usuario.Perfil == Perfil.Gestor || !usuario.TemAcesso(entrada.ProjetoId))
+        if (!permissoes.PodeSerAutor(usuario, entrada.ProjetoId))
             throw new AcessoNegadoException();
 
         Projeto? projeto = await projetos.ObterComRegrasAsync(entrada.ProjetoId, token);
@@ -25,14 +27,14 @@ public sealed class ServicoRevisoes(
         BranchRevisao branch = RevisoesLocais.Branches.FirstOrDefault(b => b.Branch == entrada.Branch)
             ?? throw new RegraNegocioException("Selecione uma branch válida.");
         Conta? autor = await contas.ObterAsync(branch.AutorId, token);
-        if (autor is null || !autor.TemAcesso(projeto.Id) || autor.Perfil == Perfil.Gestor ||
+        if (autor is null || !permissoes.PodeSerAutor(autor, projeto.Id) ||
             (usuario.Perfil == Perfil.Solicitante && usuario.Id != autor.Id))
             throw new AcessoNegadoException();
 
         HashSet<string> regrasAtivas = projeto.Regras.Where(r => r.Ativa).Select(r => r.Codigo).ToHashSet();
         int id = await revisoes.ProximoIdAsync(token);
         Revisao revisao = RevisoesLocais.Criar(id, projeto.Id, entrada.Branch, entrada.Titulo,
-            autor.Autor, regrasAtivas, DateTimeOffset.UtcNow);
+            permissoes.ObterAutor(autor), regrasAtivas, DateTimeOffset.UtcNow);
         await revisoes.SalvarAsync(new RegistroRevisao(revisao), token);
         return id;
     }
@@ -41,29 +43,27 @@ public sealed class ServicoRevisoes(
     {
         Conta usuario = sessao.Atual;
         RegistroRevisao? registro = await revisoes.ObterAsync(id, token);
-        if (registro is null || !usuario.PodeConsultar(registro.Revisao)) throw new NaoEncontradoException();
+        if (registro is null || !permissoes.PodeConsultar(usuario, registro.Revisao)) throw new NaoEncontradoException();
         if (usuario.Perfil == Perfil.Gestor) throw new AcessoNegadoException();
 
         Revisao atual = registro.Revisao;
         if (registro.Versao != entrada.Versao || atual.Sha != entrada.Sha) throw new DadosDesatualizadosException();
-        if (!FluxoRevisao.AcoesDisponiveis(atual, usuario.Autor, entrada.VerificacaoId).Contains(entrada.Acao))
-            throw new AcessoNegadoException();
-
-        Revisao nova = FluxoRevisao.Aplicar(atual, usuario.Autor, entrada.Acao, entrada.VerificacaoId,
+        AutorRevisao responsavel = permissoes.ObterAutor(usuario);
+        Revisao nova = FluxoRevisao.Aplicar(atual, responsavel, entrada.Acao, entrada.VerificacaoId,
             entrada.Motivo, DateTimeOffset.UtcNow);
 
         List<Entrega> pendentes = [];
         if (entrada.Acao == AcaoRevisao.Ignorar)
         {
-            Projeto projeto = await projetos.ObterAsync(registro.ProjetoId, token) ?? throw new NaoEncontradoException();
+            Projeto projeto = await projetos.ObterAsync(atual.ProjetoId, token) ?? throw new NaoEncontradoException();
             Verificacao aviso = nova.Verificacoes.Single(v => v.Id == entrada.VerificacaoId);
             pendentes.Add(RegistrarAvisoIgnorado(projeto, nova, aviso, usuario));
         }
 
-        if (nova.IdExterno.HasValue && atual.Estado != nova.Estado)
-            pendentes.Add(Entrega.ParaRevisao(nova, TipoEntrega.Status));
+        if (nova.IdExterno.HasValue && SituacaoRevisao.MudouEstado(atual, nova))
+            pendentes.Add(FabricaEntregas.ParaRevisao(nova, TipoEntrega.Status));
 
-        registro.Atualizar(nova);
+        registro = FluxoRevisao.AtualizarRegistro(registro, nova);
         if (pendentes.Count == 0)
             await revisoes.SalvarAsync(registro, token);
         else

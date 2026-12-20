@@ -1,4 +1,6 @@
-namespace ReviewHub.Dominio;
+using ReviewHub.Dominio;
+
+namespace ReviewHub.Servicos.Local;
 
 public sealed record BranchRevisao(string Branch, string Titulo, string AutorId);
 

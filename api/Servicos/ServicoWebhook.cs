@@ -11,12 +11,14 @@ public sealed class ServicoWebhook(IRepositorioProjetos projetos, IRepositorioEn
         byte[] corpo, CancellationToken token)
     {
         Projeto? projeto = await projetos.ObterAsync(projetoId, token);
-        if (projeto is null || projeto.Local || !git.Configurada(projeto.Alvo)) throw new NaoEncontradoException();
+        if (projeto is null || projeto.Local) throw new NaoEncontradoException();
+        AlvoRepositorio alvo = new(projeto);
+        if (!git.Configurada(alvo)) throw new NaoEncontradoException();
 
-        int? idExterno = git.LerWebhook(projeto.Alvo, cabecalhos, corpo);
+        int? idExterno = git.LerWebhook(alvo, cabecalhos, corpo);
         if (idExterno is null) return false;
 
-        await entregas.InserirAsync(Entrega.Sincronizar(projetoId, idExterno.Value), token);
+        await entregas.InserirAsync(FabricaEntregas.Sincronizar(projetoId, idExterno.Value), token);
         return true;
     }
 }

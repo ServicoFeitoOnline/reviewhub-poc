@@ -1,4 +1,6 @@
-namespace ReviewHub.Dominio;
+using ReviewHub.Dominio;
+
+namespace ReviewHub.Servicos.Local;
 
 internal static class VerificacoesLocais
 {

@@ -43,8 +43,8 @@ public sealed class ServicoPipeline(
 
         RegistroRevisao? registro = await revisoes.ObterPorIdExternoAsync(projetoId, idExterno, token);
         EstadoRevisao estado = registro?.Revisao.Sha == commit && registro.ExecucaoAplicada == execucao
-            ? registro.Revisao.Estado : EstadoRevisao.Pendente;
-        return new DecisaoPipelineDTO(estado, commit, execucao);
+            ? SituacaoRevisao.Calcular(registro.Revisao).Estado : EstadoRevisao.Pendente;
+        return new DecisaoPipelineDTO(estado, commit, execucao, PodeIntegrar: estado == EstadoRevisao.Aprovado);
     }
 
     public async Task<bool> RegistrarAsync(string projetoId, ExecucaoPipelineDTO entrada, CancellationToken token)
@@ -63,7 +63,8 @@ public sealed class ServicoPipeline(
             Verificacoes = ValidarResultados(projeto, entrada.Resultados),
             TestesRelacionados = ValidarTestes(entrada.TestesRelacionados)
         };
-        return await pipelines.RegistrarSeMaisRecenteAsync(relatorio, token);
+        Entrega sincronizacao = FabricaEntregas.Sincronizar(projetoId, entrada.IdExterno);
+        return await pipelines.RegistrarSeMaisRecenteAsync(relatorio, sincronizacao, token);
     }
 
     private static List<string> ValidarTestes(List<string>? testes)
@@ -76,7 +77,8 @@ public sealed class ServicoPipeline(
 
     private static List<Verificacao> ValidarResultados(Projeto projeto, List<ResultadoRegraDTO> resultados)
     {
-        RegraProjeto[] regras = projeto.Regras.Where(r => r.Definicao.Origem == OrigemVerificacao.CI).ToArray();
+        RegraProjeto[] regras = projeto.Regras
+            .Where(regra => CatalogoRegras.Obter(regra.Codigo).Origem == OrigemVerificacao.CI).ToArray();
         if (resultados.Any(r => r is null || r.Passou is null || string.IsNullOrWhiteSpace(r.Codigo)) ||
             resultados.Select(r => r.Codigo).Distinct().Count() != resultados.Count ||
             resultados.Any(resultado => !regras.Any(regra => regra.Codigo == resultado.Codigo)))
@@ -93,9 +95,10 @@ public sealed class ServicoPipeline(
             string detalhe = Validacao.Obrigatorio(resultado.Detalhe, "o motivo da falha", Validacao.LimiteRegra);
             string? sugestao = string.IsNullOrWhiteSpace(resultado.Sugestao) ? null :
                 Validacao.Obrigatorio(resultado.Sugestao, "a sugestão", Validacao.LimiteRegra);
-            EstadoRevisao nivel = regra.Definicao.Bloqueante ? EstadoRevisao.Bloqueado : EstadoRevisao.Aviso;
+            DefinicaoRegra definicao = CatalogoRegras.Obter(regra.Codigo);
+            EstadoRevisao nivel = CatalogoRegras.NivelDaFalha(definicao);
             verificacoes.Add(new Verificacao($"ci-{regra.Codigo}", OrigemVerificacao.CI, nivel, regra.Codigo,
-                regra.Definicao.Titulo, detalhe, Validacao.Opcional(resultado.Arquivo), resultado.Linha, sugestao));
+                definicao.Titulo, detalhe, Validacao.Opcional(resultado.Arquivo), resultado.Linha, sugestao));
         }
         if (verificacoes.Count == 0)
             verificacoes.Add(new Verificacao("ci-ok", OrigemVerificacao.CI, EstadoRevisao.Aprovado, "CI",

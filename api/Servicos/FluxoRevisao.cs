@@ -1,9 +1,24 @@
-namespace ReviewHub.Dominio;
+using ReviewHub.Dominio;
+using ReviewHub.Servicos.Local;
 
-public static class FluxoRevisao
+namespace ReviewHub.Servicos;
+
+internal static class FluxoRevisao
 {
     public const int LimiteMotivo = 500;
     public const string AutorSistema = "system";
+
+    public static RegistroRevisao AtualizarRegistro(RegistroRevisao registro, Revisao nova)
+    {
+        Revisao atual = registro.Revisao;
+        if (nova.Id != atual.Id || nova.ProjetoId != atual.ProjetoId ||
+            nova.AutorId != atual.AutorId || nova.IdExterno != atual.IdExterno)
+        {
+            throw new InvalidOperationException("A identidade do PR não pode ser alterada.");
+        }
+
+        return registro with { Revisao = nova, Versao = registro.Versao + 1 };
+    }
 
     public static Revisao Criar(
         int id, string projetoId, AutorRevisao autor, string titulo, string branch, string destino,
@@ -98,7 +113,7 @@ public static class FluxoRevisao
     {
         if (!AcoesDisponiveis(revisao, usuario, verificacaoId).Contains(acao))
         {
-            throw new RegraNegocioException("Ação indisponível para este usuário ou para a situação atual do PR.");
+            throw new AcessoNegadoException();
         }
 
         if (acao == AcaoRevisao.Commit)

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Npgsql;
-using ReviewHub.Dominio;
 using ReviewHub.Integracoes;
 
 namespace ReviewHub.Middlewares;

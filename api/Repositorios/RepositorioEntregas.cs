@@ -2,6 +2,7 @@ using System.Data;
 using Dapper;
 using Npgsql;
 using ReviewHub.Dominio;
+using ReviewHub.DTOs;
 using ReviewHub.Repositorios.Interfaces;
 
 namespace ReviewHub.Repositorios;
@@ -113,7 +114,7 @@ public sealed class RepositorioEntregas(NpgsqlConnection conexao, IRepositorioRe
         RegistroRevisao registro, IReadOnlyList<Entrega> novas, CancellationToken token) =>
         SalvarEmTransacaoAsync(registro, novas, null, token);
 
-    public Task SalvarResultadoAsync(Entrega entrega, ResultadoEntrega resultado, CancellationToken token) =>
+    public Task SalvarResultadoAsync(Entrega entrega, ResultadoEntregaDTO resultado, CancellationToken token) =>
         resultado.Registro is null && resultado.Proximas.Count == 0
             ? AtualizarAsync(entrega, token)
             : SalvarEmTransacaoAsync(resultado.Registro, resultado.Proximas, entrega, token);

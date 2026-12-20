@@ -56,11 +56,12 @@ public sealed class RepositorioRevisoes(NpgsqlConnection conexao) : IRepositorio
             WHERE "Id" = @Id AND "Version" = @VersaoAnterior
             """;
         string sql = registro.Versao == RegistroRevisao.VersaoInicial ? inserir : atualizar;
+        Revisao revisao = registro.Revisao;
         CommandDefinition comando = new(sql, new
         {
-            registro.Id, registro.ProjetoId, registro.AutorId, registro.IdExterno, registro.Versao,
+            revisao.Id, revisao.ProjetoId, revisao.AutorId, revisao.IdExterno, registro.Versao,
             registro.ExecucaoAplicada, VersaoAnterior = registro.Versao - 1,
-            Conteudo = JsonSerializer.Serialize(registro.Revisao)
+            Conteudo = JsonSerializer.Serialize(revisao)
         }, transacao, cancellationToken: token);
 
         if (await conexao.ExecuteAsync(comando) != 1) throw new DadosDesatualizadosException();

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
+using ReviewHub;
 using ReviewHub.Controllers;
 using ReviewHub.Dados;
 using ReviewHub.Dominio;
@@ -46,6 +47,7 @@ servicos.AddScoped<IRepositorioPipelines, RepositorioPipelines>();
 servicos.AddScoped<IRepositorioEntregas, RepositorioEntregas>();
 
 servicos.AddScoped<IPasswordHasher<Conta>, PasswordHasher<Conta>>();
+servicos.AddScoped<IServicoPermissoes, ServicoPermissoes>();
 servicos.AddScoped<IServicoSessao, ServicoSessao>();
 servicos.AddScoped<IServicoContas, ServicoContas>();
 servicos.AddScoped<IServicoProjetos, ServicoProjetos>();

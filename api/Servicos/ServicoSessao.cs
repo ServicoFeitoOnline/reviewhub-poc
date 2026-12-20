@@ -9,6 +9,7 @@ namespace ReviewHub.Servicos;
 
 public sealed class ServicoSessao(
     IRepositorioContas contas,
+    IServicoPermissoes permissoes,
     IPasswordHasher<Conta> verificadorSenha,
     ModoExecucao modo) : IServicoSessao
 {
@@ -61,7 +62,7 @@ public sealed class ServicoSessao(
 
     public void ExigirAdministradorGlobal()
     {
-        if (!Atual.AdministradorGlobal) throw new AcessoNegadoException();
+        if (!permissoes.EhAdministradorGlobal(Atual)) throw new AcessoNegadoException();
     }
 
     public Task MarcarNotificacoesComoLidasAsync(CancellationToken token)

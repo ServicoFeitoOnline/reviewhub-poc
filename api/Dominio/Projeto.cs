@@ -1,7 +1,5 @@
 namespace ReviewHub.Dominio;
 
-public sealed record AlvoRepositorio(string ProjetoId, string Plataforma, string Repositorio);
-
 public sealed class Projeto
 {
     public required string Id { get; init; }
@@ -14,7 +12,6 @@ public sealed class Projeto
     public bool Local { get; init; }
     public Guid Versao { get; set; } = Guid.NewGuid();
     public List<RegraProjeto> Regras { get; init; } = [];
-    public AlvoRepositorio Alvo => new(Id, Plataforma, Repositorio);
 }
 
 public sealed class RegraProjeto
@@ -23,7 +20,6 @@ public sealed class RegraProjeto
     public required string Codigo { get; init; }
     public required string Descricao { get; set; }
     public bool Ativa { get; set; } = true;
-    public DefinicaoRegra Definicao => CatalogoRegras.Obter(Codigo);
 }
 
 public sealed record DefinicaoRegra(

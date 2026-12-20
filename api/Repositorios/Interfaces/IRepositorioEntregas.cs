@@ -1,5 +1,6 @@
 using System.Data;
 using ReviewHub.Dominio;
+using ReviewHub.DTOs;
 
 namespace ReviewHub.Repositorios.Interfaces;
 
@@ -17,5 +18,5 @@ public interface IRepositorioEntregas
 
     Task SalvarComRevisaoAsync(RegistroRevisao registro, IReadOnlyList<Entrega> novas, CancellationToken token);
 
-    Task SalvarResultadoAsync(Entrega entrega, ResultadoEntrega resultado, CancellationToken token);
+    Task SalvarResultadoAsync(Entrega entrega, ResultadoEntregaDTO resultado, CancellationToken token);
 }

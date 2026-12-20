@@ -3,11 +3,13 @@ using ReviewHub.DTOs;
 using ReviewHub.Integracoes;
 using ReviewHub.Repositorios.Interfaces;
 using ReviewHub.Servicos.Interfaces;
+using ReviewHub.Servicos.Local;
 
 namespace ReviewHub.Servicos;
 
 public sealed class ServicoPainel(
     IServicoSessao sessao,
+    IServicoPermissoes permissoes,
     IRepositorioProjetos projetos,
     IRepositorioRevisoes revisoes,
     IRepositorioContas contas,
@@ -23,7 +25,7 @@ public sealed class ServicoPainel(
 
     public async Task<DadosPainelDTO> ObterAsync(CancellationToken token)
     {
-        List<Projeto> permitidos = await projetos.ListarComRegrasAsync(Usuario, token);
+        List<Projeto> permitidos = await projetos.ListarComRegrasAsync(Usuario.TodosProjetos, Usuario.ProjetosIds, token);
         string[] projetosIds = permitidos.Select(projeto => projeto.Id).ToArray();
         string? autorId = Usuario.Perfil == Perfil.Solicitante ? Usuario.Id : null;
         List<RegistroRevisao> registros = await revisoes.ListarAsync(projetosIds, autorId, token);
@@ -31,7 +33,7 @@ public sealed class ServicoPainel(
 
         return new DadosPainelDTO(
             Usuario: new UsuarioPainelDTO(
-                Usuario.Id, Usuario.Nome, Usuario.Perfil, Usuario.AdministradorGlobal, Usuario.LeuAte),
+                Usuario.Id, Usuario.Nome, Usuario.Perfil, permissoes.EhAdministradorGlobal(Usuario), Usuario.LeuAte),
             Projetos: permitidos.Select(MontarProjeto).ToArray(),
             Revisoes: registros.OrderByDescending(registro => registro.Revisao.AtualizadoEm)
                 .Select(registro => MontarRevisao(registro, contasPorId)).ToArray(),
@@ -42,12 +44,12 @@ public sealed class ServicoPainel(
     }
 
     private bool PodeListar(Conta conta, string[] projetosIds) =>
-        conta.Id == Usuario.Id || Usuario.AdministradorGlobal ||
-        (Usuario.Perfil != Perfil.Solicitante && conta.Ativo && projetosIds.Any(conta.TemAcesso));
+        conta.Id == Usuario.Id || permissoes.EhAdministradorGlobal(Usuario) ||
+        (Usuario.Perfil != Perfil.Solicitante && projetosIds.Any(id => permissoes.TemAcesso(conta, id)));
 
     private ContaPainelDTO MontarConta(Conta conta, string[] projetosIds)
     {
-        bool exibirCadastro = Usuario.AdministradorGlobal;
+        bool exibirCadastro = permissoes.EhAdministradorGlobal(Usuario);
         return new ContaPainelDTO(
             conta.Id, conta.Nome, conta.Perfil, conta.Ativo,
             TodosProjetos: conta.TodosProjetos && Usuario.TodosProjetos,
@@ -87,12 +89,12 @@ public sealed class ServicoPainel(
 
     private ProjetoPainelDTO MontarProjeto(Projeto projeto)
     {
-        bool podeAdministrar = Usuario.PodeAdministrar(projeto.Id);
+        bool podeAdministrar = permissoes.PodeAdministrar(Usuario, projeto.Id);
         ConexoesPainelDTO? conexoes = null;
         if (podeAdministrar && !projeto.Local)
         {
             conexoes = new ConexoesPainelDTO(
-                Repositorio: git.Configurada(projeto.Alvo),
+                Repositorio: git.Configurada(new AlvoRepositorio(projeto)),
                 Ia: revisor.Configurado,
                 Pipeline: pipeline.ChaveConfigurada(projeto.Id),
                 Email: email.Configurado);
@@ -115,7 +117,7 @@ public sealed class ServicoPainel(
 
     private static RegraPainelDTO MontarRegra(RegraProjeto regra)
     {
-        DefinicaoRegra definicao = regra.Definicao;
+        DefinicaoRegra definicao = CatalogoRegras.Obter(regra.Codigo);
         return new RegraPainelDTO(regra.Codigo, definicao.Titulo, definicao.Origem.ToString(),
             definicao.Bloqueante, regra.Ativa, regra.Descricao);
     }
@@ -123,8 +125,10 @@ public sealed class ServicoPainel(
     private RevisaoPainelDTO MontarRevisao(RegistroRevisao registro, Dictionary<string, Conta> contasPorId)
     {
         Revisao revisao = registro.Revisao;
+        SituacaoRevisao situacao = SituacaoRevisao.Calcular(revisao);
+        AutorRevisao usuario = permissoes.ObterAutor(Usuario);
         IReadOnlyList<AcaoRevisao> Acoes(string? verificacaoId) => Usuario.Perfil == Perfil.Gestor
-            ? [] : FluxoRevisao.AcoesDisponiveis(revisao, Usuario.Autor, verificacaoId);
+            ? [] : FluxoRevisao.AcoesDisponiveis(revisao, usuario, verificacaoId);
 
         VerificacaoPainelDTO[] verificacoes = revisao.Verificacoes.Select(item => new VerificacaoPainelDTO(
             item.Id, item.Origem.ToString(), item.Nivel, item.Regra, item.Titulo, item.Detalhe,
@@ -147,10 +151,10 @@ public sealed class ServicoPainel(
             AtualizadoEm: revisao.AtualizadoEm,
             IdExterno: revisao.IdExterno,
             Url: revisao.Url,
-            Estado: revisao.Estado,
-            EstadoCi: revisao.EstadoCi,
-            EstadoIa: revisao.EstadoIa,
-            TemSolicitacao: revisao.TemSolicitacao,
+            Estado: situacao.Estado,
+            EstadoCi: situacao.EstadoCi,
+            EstadoIa: situacao.EstadoIa,
+            TemSolicitacao: situacao.TemSolicitacao,
             Versao: registro.Versao,
             Acoes: Acoes(null),
             Verificacoes: verificacoes,

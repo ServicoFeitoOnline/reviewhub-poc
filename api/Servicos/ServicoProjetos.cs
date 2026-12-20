@@ -6,7 +6,10 @@ using ReviewHub.Validacoes;
 
 namespace ReviewHub.Servicos;
 
-public sealed class ServicoProjetos(IServicoSessao sessao, IRepositorioProjetos projetos) : IServicoProjetos
+public sealed class ServicoProjetos(
+    IServicoSessao sessao,
+    IServicoPermissoes permissoes,
+    IRepositorioProjetos projetos) : IServicoProjetos
 {
     public async Task SalvarAsync(EdicaoProjetoDTO dados, CancellationToken token)
     {
@@ -57,7 +60,7 @@ public sealed class ServicoProjetos(IServicoSessao sessao, IRepositorioProjetos 
 
     public async Task SalvarRegraAsync(string id, string codigo, EdicaoRegraDTO dados, CancellationToken token)
     {
-        if (!sessao.Atual.PodeAdministrar(id)) throw new AcessoNegadoException();
+        if (!permissoes.PodeAdministrar(sessao.Atual, id)) throw new AcessoNegadoException();
 
         Projeto projeto = await projetos.ObterComRegrasAsync(id, token) ?? throw new NaoEncontradoException();
         RegraProjeto regra = projeto.Regras.FirstOrDefault(item => item.Codigo == codigo)
@@ -66,11 +69,11 @@ public sealed class ServicoProjetos(IServicoSessao sessao, IRepositorioProjetos 
         if (!dados.Ativa && codigo is CodigosRegra.Compilacao or CodigosRegra.Teste)
             throw new RegraNegocioException("Compilação e testes são verificações obrigatórias.");
 
-        if (regra.Definicao.Origem == OrigemVerificacao.IA)
+        if (CatalogoRegras.Obter(codigo).Origem == OrigemVerificacao.IA)
             regra.Descricao = Validacao.Obrigatorio(dados.Descricao, "a instrução", Validacao.LimiteRegra);
 
         regra.Ativa = dados.Ativa;
-        if (!projeto.Regras.Any(item => item.Ativa && item.Definicao.Origem == OrigemVerificacao.IA))
+        if (!projeto.Regras.Any(item => item.Ativa && CatalogoRegras.Obter(item.Codigo).Origem == OrigemVerificacao.IA))
             throw new RegraNegocioException("Mantenha ao menos uma regra de IA ativa.");
 
         await projetos.AtualizarRegraAsync(projeto, regra, token);

@@ -1,5 +1,4 @@
 using System.Net;
-using ReviewHub.Dominio;
 
 namespace ReviewHub.Middlewares;
 
