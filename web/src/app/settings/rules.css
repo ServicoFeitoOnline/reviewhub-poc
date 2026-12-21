@@ -1,9 +1,33 @@
 :host {
   display: block;
 }
+.project-info,
+.rule-count {
+  font-size: 12px;
+  color: var(--muted);
+}
+.project-info {
+  margin-left: auto;
+}
+.project-name,
+.project-info,
 .ins-label,
 .ins-explain {
   overflow-wrap: anywhere;
+}
+.rule-group + .rule-group {
+  margin-top: 16px;
+}
+.group-heading {
+  background: #faf8fc;
+  padding-block: 13px;
+  flex-wrap: nowrap;
+}
+.group-heading rh-icon {
+  color: var(--brand);
+}
+.rule-count {
+  white-space: nowrap;
 }
 .ins-explain p {
   white-space: pre-line;
@@ -45,6 +69,9 @@
 }
 
 @media (max-width: 820px) {
+  .project-info {
+    margin-left: 0;
+  }
   .ins-rule .ins-rule-name {
     overflow-wrap: anywhere;
   }

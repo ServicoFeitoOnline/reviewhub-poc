@@ -30,12 +30,37 @@ export class RulesPage {
   protected readonly source = signal<ProjectRule['source'] | ''>('');
   protected readonly editor = signal<{ project: Project; rule: ProjectRule } | null>(null);
   protected readonly requiredChecks = REQUIRED_PIPELINE_CHECKS;
-  protected readonly rules = computed(() => {
-    const all = this.project()?.rules ?? [];
-    const selected = all.filter((rule) => !this.source() || rule.source === this.source());
-    return selected.sort(
+  protected readonly ruleGroups = computed(() => {
+    const project = this.project();
+    if (!project) {
+      return [];
+    }
+
+    const business: ProjectRule[] = [];
+    const architecture: ProjectRule[] = [];
+    const quality: ProjectRule[] = [];
+    const source = this.source();
+    const selected = project.rules.filter((rule) => !source || rule.source === source);
+    selected.sort(
       (left, right) =>
         left.source.localeCompare(right.source) || Number(right.blocking) - Number(left.blocking),
     );
+
+    for (const rule of selected) {
+      if (rule.code.startsWith('NEG-')) {
+        business.push(rule);
+      } else if (rule.code.startsWith('ARQ-') || rule.code.startsWith('DEP-')) {
+        architecture.push(rule);
+      } else {
+        quality.push(rule);
+      }
+    }
+
+    const projectId = project.id;
+    return [
+      { projectId, title: 'Regras de negócio da empresa', icon: 'book-open', rules: business },
+      { projectId, title: 'Arquitetura do projeto', icon: 'layers', rules: architecture },
+      { projectId, title: 'Qualidade do código e testes', icon: 'code-xml', rules: quality },
+    ].filter((group) => group.rules.length > 0);
   });
 }

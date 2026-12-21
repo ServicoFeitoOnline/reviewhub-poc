@@ -4,98 +4,116 @@
     <p>Critérios da CI e da IA para cada projeto.</p>
   </div>
 </div>
+
 @if (project(); as current) {
-<div class="ins-toolbar ins-filterbar">
-  @if (!scope()) {
-  <label class="ins-select">
-    <select aria-label="Projeto das regras" [ngModel]="selectedId()" (ngModelChange)="selectedId.set($event)">
-      @for (item of projects(); track item.id) {
-      <option [value]="item.id">{{ item.name }}</option>
-      }
-    </select>
-    <rh-icon name="chevron-down" [size]="15" />
-  </label>
-  }
-  <label class="ins-select">
-    <select aria-label="Origem da revisão" [ngModel]="source()" (ngModelChange)="source.set($event)">
-      <option value="">Todas as origens</option>
-      <option value="CI">CI</option>
-      <option value="IA">IA</option>
-    </select>
-    <rh-icon name="chevron-down" [size]="15" />
-  </label>
-</div>
-<section class="card ins-box">
-  <div class="ins-toolbar">
-    <h2 class="ins-label"><rh-icon name="list-checks" />{{ current.name }}</h2>
-    <small>{{ current.pipeline }} · {{ current.tech }}</small>
-  </div>
-  @for (rule of rules(); track selectedId() + rule.code) { @let fixed = requiredChecks.has(rule.code);
-  <div class="rule-entry" [class.editable]="current.canAdmin">
-    <details class="ins-rule">
-      <summary>
-        <span class="ins-source">
-          <rh-icon [name]="rule.source === 'CI' ? 'workflow' : 'file-search'" [size]="16" />
-          {{ rule.source }}
-        </span>
-        <span class="ins-rule-name">
-          <strong>{{ rule.title }}</strong>
-          <span>{{ rule.code }}</span>
-        </span>
-        @if (rule.enabled) {
-        <span class="ins-tag" [class]="rule.blocking ? 'ins-blocked' : 'ins-warning'">
-          <rh-icon [name]="rule.blocking ? 'octagon-x' : 'triangle-alert'" [size]="14" />
-          {{ rule.blocking ? 'Bloqueio' : 'Aviso' }}
-        </span>
-        } @else {
-        <span class="ins-tag"><rh-icon name="ban" [size]="14" />Inativa</span>
-        }
-        <rh-icon name="chevron-down" [size]="16" />
-      </summary>
-      <div class="ins-explain">
-        <p>
-          <strong>{{ rule.source === 'CI' ? 'Verificação' : 'Instrução de revisão' }}</strong>
-          {{ rule.description }}
-        </p>
-        <p>
-          <strong>Efeito no PR</strong>
-          @if (!rule.enabled) { Esta regra está desativada para novas revisões. } @else if (rule.blocking) { O
-          PR fica bloqueado até a correção ou aprovação de uma exceção. } @else { O autor pode corrigir ou
-          ignorar o aviso. A decisão fica no histórico. }
-        </p>
-      </div>
-    </details>
-    @if (current.canAdmin) { @if (fixed) {
-    <span class="rule-control required" title="Verificação obrigatória" aria-label="Verificação obrigatória">
-      <rh-icon name="lock-keyhole" [size]="16" />
-    </span>
+  <div class="ins-toolbar ins-filterbar">
+    @if (!scope()) {
+      <label class="ins-select">
+        <select aria-label="Projeto das regras" [ngModel]="selectedId()" (ngModelChange)="selectedId.set($event)">
+          @for (item of projects(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+        <rh-icon name="chevron-down" [size]="15" />
+      </label>
     } @else {
-    <button
-      type="button"
-      class="ic rule-control"
-      title="Editar regra"
-      [attr.aria-label]="'Editar regra ' + rule.code"
-      (click)="editor.set({ project: current, rule })"
-    >
-      <rh-icon name="pencil" [size]="16" />
-    </button>
-    } }
+      <strong class="project-name">{{ current.name }}</strong>
+    }
+    <label class="ins-select">
+      <select aria-label="Origem da revisão" [ngModel]="source()" (ngModelChange)="source.set($event)">
+        <option value="">Todas as origens</option>
+        <option value="CI">CI</option>
+        <option value="IA">IA</option>
+      </select>
+      <rh-icon name="chevron-down" [size]="15" />
+    </label>
+    <span class="project-info">{{ current.pipeline }} · {{ current.tech }}</span>
   </div>
+
+  @for (group of ruleGroups(); track group.projectId + group.title) {
+    <section class="card ins-box rule-group" [attr.aria-label]="group.title">
+      <div class="ins-toolbar group-heading">
+        <h2 class="ins-label"><rh-icon [name]="group.icon" />{{ group.title }}</h2>
+        <span class="rule-count">{{ group.rules.length }} {{ group.rules.length === 1 ? 'regra' : 'regras' }}</span>
+      </div>
+
+      @for (rule of group.rules; track rule.code) {
+        <div class="rule-entry" [class.editable]="current.canAdmin">
+          <details class="ins-rule">
+            <summary>
+              <span class="ins-source">
+                <rh-icon [name]="rule.source === 'CI' ? 'workflow' : 'file-search'" [size]="16" />
+                {{ rule.source }}
+              </span>
+              <span class="ins-rule-name">
+                <strong>{{ rule.title }}</strong>
+                <span>{{ rule.code }}</span>
+              </span>
+              @if (rule.enabled) {
+                <span class="ins-tag" [class]="rule.blocking ? 'ins-blocked' : 'ins-warning'">
+                  <rh-icon [name]="rule.blocking ? 'octagon-x' : 'triangle-alert'" [size]="14" />
+                  {{ rule.blocking ? 'Bloqueio' : 'Aviso' }}
+                </span>
+              } @else {
+                <span class="ins-tag"><rh-icon name="ban" [size]="14" />Inativa</span>
+              }
+              <rh-icon name="chevron-down" [size]="16" />
+            </summary>
+            <div class="ins-explain">
+              <p>
+                <strong>{{ rule.source === 'CI' ? 'Verificação' : 'Instrução de revisão' }}</strong>
+                {{ rule.description }}
+              </p>
+              <p>
+                <strong>Efeito no PR</strong>
+                @if (!rule.enabled) {
+                  Esta regra está desativada para novas revisões.
+                } @else if (rule.blocking) {
+                  O PR fica bloqueado até a correção ou aprovação de uma exceção.
+                } @else {
+                  O autor pode corrigir ou ignorar o aviso. A decisão fica no histórico.
+                }
+              </p>
+            </div>
+          </details>
+
+          @if (current.canAdmin) {
+            @if (requiredChecks.has(rule.code)) {
+              <span class="rule-control required" title="Verificação obrigatória" aria-label="Verificação obrigatória">
+                <rh-icon name="lock-keyhole" [size]="16" />
+              </span>
+            } @else {
+              <button
+                type="button"
+                class="ic rule-control"
+                title="Editar regra"
+                [attr.aria-label]="'Editar regra ' + rule.code"
+                (click)="editor.set({ project: current, rule })"
+              >
+                <rh-icon name="pencil" [size]="16" />
+              </button>
+            }
+          }
+        </div>
+      }
+    </section>
   } @empty {
-  <div class="ins-empty"><rh-icon name="search-x" /> Nenhuma regra disponível.</div>
+    <div class="card ins-empty"><rh-icon name="search-x" /> Nenhuma regra disponível.</div>
   }
-</section>
-<p class="ins-note">
-  <rh-icon name="info" [size]="17" />
-  A IA só pode bloquear por uma regra obrigatória de arquitetura e deve indicar o trecho que a viola. Uma
-  análise incompleta mantém o PR pendente.
-</p>
+
+  <p class="ins-note">
+    <rh-icon name="info" [size]="17" />
+    A IA só pode bloquear por uma regra obrigatória de arquitetura e deve indicar o trecho que a viola.
+    Uma análise incompleta mantém o PR pendente.
+  </p>
 } @else {
-<div class="card empty">
-  <rh-icon name="folder" [size]="30" />
-  <h3>Nenhum projeto disponível</h3>
-  <p>As regras serão exibidas quando houver um projeto no seu escopo.</p>
-</div>
-} @if (editor(); as current) {
-<app-rule-editor [project]="current.project" [rule]="current.rule" (dismiss)="editor.set(null)" />
+  <div class="card empty">
+    <rh-icon name="folder" [size]="30" />
+    <h3>Nenhum projeto disponível</h3>
+    <p>As regras serão exibidas quando houver um projeto no seu escopo.</p>
+  </div>
+}
+
+@if (editor(); as current) {
+  <app-rule-editor [project]="current.project" [rule]="current.rule" (dismiss)="editor.set(null)" />
 }
