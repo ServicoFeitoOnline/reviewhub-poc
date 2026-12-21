@@ -1,11 +1,16 @@
 using ReviewHub.Dominio;
+using ReviewHub.DTOs;
 using ReviewHub.Integracoes;
 using ReviewHub.Repositorios.Interfaces;
 using ReviewHub.Servicos.Interfaces;
 
 namespace ReviewHub.Servicos;
 
-public sealed class ServicoWebhook(IRepositorioProjetos projetos, IRepositorioEntregas entregas, IIntegracaoGit git) : IServicoWebhook
+public sealed class ServicoWebhook(
+    IRepositorioProjetos projetos,
+    IRepositorioEntregas entregas,
+    IIntegracaoGit git,
+    IServicoSincronizacao sincronizacao) : IServicoWebhook
 {
     public async Task<bool> ReceberAsync(string projetoId, IReadOnlyDictionary<string, string> cabecalhos,
         byte[] corpo, CancellationToken token)
@@ -15,10 +20,18 @@ public sealed class ServicoWebhook(IRepositorioProjetos projetos, IRepositorioEn
         AlvoRepositorio alvo = new(projeto);
         if (!git.Configurada(alvo)) throw new NaoEncontradoException();
 
-        int? idExterno = git.LerWebhook(alvo, cabecalhos, corpo);
-        if (idExterno is null) return false;
+        EventoRepositorioDTO? evento = git.LerWebhook(alvo, cabecalhos, corpo);
+        if (evento is null) return false;
 
-        await entregas.InserirAsync(FabricaEntregas.Sincronizar(projetoId, idExterno.Value), token);
+        // O PR pode já ter sido reaberto quando a fila consultar o provedor.
+        Entrega entrega = FabricaEntregas.Sincronizar(projetoId, evento.IdExterno);
+        RegistroRevisao? encerrado = evento.Encerrado
+            ? await sincronizacao.PrepararEncerramentoAsync(projetoId, evento, token)
+            : null;
+        if (encerrado is null)
+            await entregas.InserirAsync(entrega, token);
+        else
+            await entregas.SalvarComRevisaoAsync(encerrado, [entrega], token);
         return true;
     }
 }

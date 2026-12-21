@@ -74,7 +74,7 @@ internal static class EsquemaRevisao
             resultado.Add(new OcorrenciaRevisaoDTO(codigo,
                 LerDescricao(item, "title", LimiteTitulo),
                 LerDescricao(item, "detail", LimiteExplicacao),
-                local.Caminho, local.Linha, LerDescricao(item, "suggestion", LimiteExplicacao)));
+                local.Caminho, local.Linha, LerDescricao(item, "suggestion", LimiteExplicacao), local.Codigo));
         }
         return resultado;
     }

@@ -3,77 +3,142 @@ using System.Text.Json;
 using Dapper;
 using Npgsql;
 using ReviewHub.Dominio;
+using ReviewHub.DTOs;
 using ReviewHub.Repositorios.Interfaces;
 
 namespace ReviewHub.Repositorios;
 
 public sealed class RepositorioRevisoes(NpgsqlConnection conexao) : IRepositorioRevisoes
 {
-    private const string Consulta = """
-        SELECT "Value"::text AS "Conteudo", "Version" AS "Versao", "AppliedRun" AS "ExecucaoAplicada"
-        FROM "Reviews"
-        """;
-
-    public Task<RegistroRevisao?> ObterAsync(int id, CancellationToken token) =>
-        ConsultarAsync(Consulta + """ WHERE "Id" = @Id""", new { Id = id }, token);
-
-    public Task<RegistroRevisao?> ObterPorIdExternoAsync(string projetoId, int idExterno, CancellationToken token) =>
-        ConsultarAsync(Consulta + """ WHERE "ProjectId" = @ProjetoId AND "ExternalId" = @IdExterno""",
-            new { ProjetoId = projetoId, IdExterno = idExterno }, token);
-
-    private async Task<RegistroRevisao?> ConsultarAsync(string sql, object parametros, CancellationToken token)
+    public async Task<RegistroRevisao?> ObterAsync(int id, CancellationToken token)
     {
-        CommandDefinition comando = new(sql, parametros, cancellationToken: token);
-        LinhaRevisao? linha = await conexao.QuerySingleOrDefaultAsync<LinhaRevisao>(comando);
-        return linha?.ParaRegistro();
-    }
-
-    public async Task<List<RegistroRevisao>> ListarAsync(string[] projetosIds, string? autorId, CancellationToken token)
-    {
-        const string sql = Consulta + """
-
-            WHERE "ProjectId" = ANY(@ProjetosIds)
-              AND (@AutorId::text IS NULL OR "AuthorId" = @AutorId)
+        const string sql = """
+            SELECT "Value"::text AS "Conteudo",
+                   "Version" AS "Versao",
+                   "AppliedRun" AS "ExecucaoAplicada"
+              FROM "Reviews"
+             WHERE "Id" = @Id
             """;
-        CommandDefinition comando = new(sql, new { ProjetosIds = projetosIds, AutorId = autorId }, cancellationToken: token);
-        IEnumerable<LinhaRevisao> linhas = await conexao.QueryAsync<LinhaRevisao>(comando);
-        return linhas.Select(linha => linha.ParaRegistro()).ToList();
+
+        CommandDefinition comando = new(sql, new { Id = id }, cancellationToken: token);
+        RevisaoBancoDTO? revisao = await conexao.QuerySingleOrDefaultAsync<RevisaoBancoDTO>(comando);
+        return revisao is null ? null : MapearRegistro(revisao);
     }
 
-    public Task<int> ProximoIdAsync(CancellationToken token) =>
-        conexao.QuerySingleAsync<int>(new CommandDefinition(
-            "SELECT nextval('review_ids')::integer", cancellationToken: token));
-
-    public async Task SalvarAsync(RegistroRevisao registro, CancellationToken token, IDbTransaction? transacao = null)
+    public async Task<RegistroRevisao?> ObterPorIdExternoAsync(
+        string projetoId, int idExterno, CancellationToken token)
     {
-        const string inserir = """
+        const string sql = """
+            SELECT "Value"::text AS "Conteudo",
+                   "Version" AS "Versao",
+                   "AppliedRun" AS "ExecucaoAplicada"
+              FROM "Reviews"
+             WHERE "ProjectId" = @ProjetoId
+               AND "ExternalId" = @IdExterno
+            """;
+
+        CommandDefinition comando = new(sql, new
+        {
+            ProjetoId = projetoId,
+            IdExterno = idExterno
+        }, cancellationToken: token);
+
+        RevisaoBancoDTO? revisao = await conexao.QuerySingleOrDefaultAsync<RevisaoBancoDTO>(comando);
+        return revisao is null ? null : MapearRegistro(revisao);
+    }
+
+    public async Task<List<RegistroRevisao>> ListarAsync(
+        string[] projetosIds, string? autorId, CancellationToken token)
+    {
+        const string sql = """
+            SELECT "Value"::text AS "Conteudo",
+                   "Version" AS "Versao",
+                   "AppliedRun" AS "ExecucaoAplicada"
+              FROM "Reviews"
+             WHERE "ProjectId" = ANY(@ProjetosIds)
+               AND (@AutorId::text IS NULL OR "AuthorId" = @AutorId)
+            """;
+
+        CommandDefinition comando = new(sql, new
+        {
+            ProjetosIds = projetosIds,
+            AutorId = autorId
+        }, cancellationToken: token);
+
+        IEnumerable<RevisaoBancoDTO> revisoes = await conexao.QueryAsync<RevisaoBancoDTO>(comando);
+        return revisoes.Select(MapearRegistro).ToList();
+    }
+
+    public Task<int> ProximoIdAsync(CancellationToken token)
+    {
+        const string sql = "SELECT nextval('review_ids')::integer";
+
+        CommandDefinition comando = new(sql, cancellationToken: token);
+        return conexao.QuerySingleAsync<int>(comando);
+    }
+
+    public Task SalvarAsync(RegistroRevisao registro, CancellationToken token, IDbTransaction? transacao = null)
+    {
+        return registro.Versao == RegistroRevisao.VersaoInicial
+            ? InserirAsync(registro, token, transacao)
+            : AtualizarAsync(registro, token, transacao);
+    }
+
+    private async Task InserirAsync(RegistroRevisao registro, CancellationToken token, IDbTransaction? transacao)
+    {
+        const string sql = """
             INSERT INTO "Reviews" ("Id", "ProjectId", "AuthorId", "ExternalId", "Version", "AppliedRun", "Value")
             VALUES (@Id, @ProjetoId, @AutorId, @IdExterno, @Versao, @ExecucaoAplicada, @Conteudo::jsonb)
             """;
-        const string atualizar = """
-            UPDATE "Reviews"
-            SET "Version" = @Versao, "AppliedRun" = @ExecucaoAplicada, "Value" = @Conteudo::jsonb
-            WHERE "Id" = @Id AND "Version" = @VersaoAnterior
-            """;
-        string sql = registro.Versao == RegistroRevisao.VersaoInicial ? inserir : atualizar;
-        Revisao revisao = registro.Revisao;
+
         CommandDefinition comando = new(sql, new
         {
-            revisao.Id, revisao.ProjetoId, revisao.AutorId, revisao.IdExterno, registro.Versao,
-            registro.ExecucaoAplicada, VersaoAnterior = registro.Versao - 1,
-            Conteudo = JsonSerializer.Serialize(revisao)
+            registro.Revisao.Id,
+            registro.Revisao.ProjetoId,
+            registro.Revisao.AutorId,
+            registro.Revisao.IdExterno,
+            registro.Versao,
+            registro.ExecucaoAplicada,
+            Conteudo = JsonSerializer.Serialize(registro.Revisao)
         }, transacao, cancellationToken: token);
 
-        if (await conexao.ExecuteAsync(comando) != 1) throw new DadosDesatualizadosException();
+        if (await conexao.ExecuteAsync(comando) != 1)
+        {
+            throw new DadosDesatualizadosException();
+        }
     }
 
-    private sealed record LinhaRevisao(string Conteudo, int Versao, long? ExecucaoAplicada)
+    private async Task AtualizarAsync(RegistroRevisao registro, CancellationToken token, IDbTransaction? transacao)
     {
-        public RegistroRevisao ParaRegistro()
+        const string sql = """
+            UPDATE "Reviews"
+               SET "Version" = @Versao,
+                   "AppliedRun" = @ExecucaoAplicada,
+                   "Value" = @Conteudo::jsonb
+             WHERE "Id" = @Id
+               AND "Version" = @VersaoAnterior
+            """;
+
+        CommandDefinition comando = new(sql, new
         {
-            Revisao revisao = JsonSerializer.Deserialize<Revisao>(Conteudo)
-                ?? throw new InvalidDataException("O conteúdo da revisão está vazio.");
-            return new RegistroRevisao(revisao, Versao) { ExecucaoAplicada = ExecucaoAplicada };
+            registro.Revisao.Id,
+            registro.Versao,
+            registro.ExecucaoAplicada,
+            VersaoAnterior = registro.Versao - 1,
+            Conteudo = JsonSerializer.Serialize(registro.Revisao)
+        }, transacao, cancellationToken: token);
+
+        if (await conexao.ExecuteAsync(comando) != 1)
+        {
+            throw new DadosDesatualizadosException();
         }
+    }
+
+    private static RegistroRevisao MapearRegistro(RevisaoBancoDTO dados)
+    {
+        Revisao revisao = JsonSerializer.Deserialize<Revisao>(dados.Conteudo)
+            ?? throw new InvalidDataException("O conteúdo da revisão está vazio.");
+
+        return new RegistroRevisao(revisao, dados.Versao) { ExecucaoAplicada = dados.ExecucaoAplicada };
     }
 }

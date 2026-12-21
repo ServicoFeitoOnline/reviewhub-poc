@@ -25,8 +25,9 @@
           (ngModelChange)="filter({ kind: $event })"
         >
           <option value="">Todos os eventos</option>
+          <option value="decision">Decisões</option>
           @for (category of categories; track category[0]) {
-          <option [value]="category[0]">{{ category[1].label }}</option>
+            <option [value]="category[0]">{{ category[1].label }}</option>
           }
         </select>
         <rh-icon name="chevron-down" [size]="15" />
@@ -38,69 +39,71 @@
           (ngModelChange)="filter({ days: $event })"
         >
           @for (period of periods; track period.days) {
-          <option [ngValue]="period.days">{{ period.label }}</option>
+            <option [ngValue]="period.days">{{ period.label }}</option>
           }
         </select>
         <rh-icon name="chevron-down" [size]="15" />
       </label>
     </div>
     @if (rows().length) {
-    <div class="result-summary">
-      <span role="status"
-        >Exibindo <strong>{{ rows().length }}</strong> de <strong>{{ matches().length }}</strong> {{
-        matches().length === 1 ? 'evento' : 'eventos' }}</span
-      >
-      @if (filtered()) {
-      <button type="button" class="btn link" (click)="clear()">
-        <rh-icon name="x" [size]="14" /> Limpar filtros
-      </button>
+      <div class="result-summary">
+        <span role="status"
+          >Exibindo <strong>{{ rows().length }}</strong> de <strong>{{ matches().length }}</strong>
+          {{ matches().length === 1 ? 'evento' : 'eventos' }}</span
+        >
+        @if (filtered()) {
+          <button type="button" class="btn link" (click)="clear()">
+            <rh-icon name="x" [size]="14" /> Limpar filtros
+          </button>
+        }
+      </div>
+      @for (row of rows(); track row.id) {
+        <a
+          class="ins-event"
+          [routerLink]="['/pull-requests', row.review.id]"
+          [queryParams]="{ aba: 'historico', origem: 'historico' }"
+        >
+          @if (row.event.actor === 'system') {
+            <span class="ins-auto" [class]="'ins-' + row.event.kind">
+              <rh-icon [name]="row.icon" [size]="17" />
+            </span>
+          } @else {
+            <span class="avatar" [class]="'a-' + row.event.actor" aria-hidden="true">
+              {{ initials(row.event.actorName) }}
+            </span>
+          }
+          <span class="ins-event-copy">
+            <span>
+              <strong>{{ row.event.actorName }}</strong>
+              <span class="ins-faded"> em </span><b>#{{ row.review.externalId ?? row.review.id }}</b>
+              {{ row.review.title }}
+            </span>
+            <span>{{ row.event.text }}</span>
+          </span>
+          <span class="ins-event-meta">
+            <time [attr.datetime]="row.event.at">{{ row.event.at | date: 'dd/MM/yyyy, HH:mm' }}</time>
+            <span>{{ row.project }}{{ row.review.closed ? ' · Encerrado' : '' }}</span>
+          </span>
+          <rh-icon name="chevron-right" [size]="16" />
+        </a>
       }
-    </div>
-    @for (row of rows(); track row.id) {
-    <a
-      class="ins-event"
-      [routerLink]="['/pull-requests', row.review.id]"
-      [queryParams]="{ aba: 'historico', origem: 'historico' }"
-    >
-      @if (row.event.actor === 'system') {
-      <span class="ins-auto" [class]="'ins-' + row.event.kind">
-        <rh-icon [name]="row.icon" [size]="17" />
-      </span>
-      } @else {
-      <span class="avatar" [class]="'a-' + row.event.actor" aria-hidden="true">
-        {{ initials(row.event.actorName) }}
-      </span>
+      @if (rows().length < matches().length) {
+        <div class="ins-more">
+          <button type="button" class="btn secondary" (click)="more()">
+            Mostrar mais <rh-icon name="chevron-down" [size]="15" />
+          </button>
+        </div>
       }
-      <span class="ins-event-copy">
-        <span>
-          <strong>{{ row.event.actorName }}</strong>
-          <span class="ins-faded"> em </span><b>#{{ row.review.id }}</b> {{ row.review.title }}
-        </span>
-        <span>{{ row.event.text }}</span>
-      </span>
-      <span class="ins-event-meta">
-        <time [attr.datetime]="row.event.at">{{ row.event.at | date: 'dd/MM/yyyy, HH:mm' }}</time>
-        <span>{{ row.project }}</span>
-      </span>
-      <rh-icon name="chevron-right" [size]="16" />
-    </a>
-    } @if (rows().length < matches().length) {
-    <div class="ins-more">
-      <button type="button" class="btn secondary" (click)="more()">
-        Mostrar mais <rh-icon name="chevron-down" [size]="15" />
-      </button>
-    </div>
-    } } @else {
-    <div class="ins-empty" role="status">
-      <rh-icon name="search-x" [size]="28" />
-      <strong
-        >{{ filtered() ? 'Nenhum evento corresponde aos filtros.' : 'Ainda não há eventos neste escopo.'
-        }}</strong
-      >
-      @if (filtered()) {
-      <button type="button" class="btn secondary" (click)="clear()">Limpar filtros</button>
-      }
-    </div>
+    } @else {
+      <div class="ins-empty" role="status">
+        <rh-icon name="search-x" [size]="28" />
+        <strong>{{
+          filtered() ? 'Nenhum evento corresponde aos filtros.' : 'Ainda não há eventos neste escopo.'
+        }}</strong>
+        @if (filtered()) {
+          <button type="button" class="btn secondary" (click)="clear()">Limpar filtros</button>
+        }
+      </div>
     }
   </section>
 </div>

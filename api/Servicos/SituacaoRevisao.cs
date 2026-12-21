@@ -12,7 +12,8 @@ internal sealed record SituacaoRevisao(
     {
         EstadoRevisao estadoCi = EstadoPorOrigem(revisao, OrigemVerificacao.CI);
         EstadoRevisao estadoIa = EstadoPorOrigem(revisao, OrigemVerificacao.IA);
-        bool temSolicitacao = revisao.Verificacoes.Any(item => item.Resolucao == Resolucao.Solicitada);
+        bool temSolicitacao = !revisao.Encerrada && revisao.Verificacoes.Any(item =>
+            item.Resolucao == Resolucao.Solicitada || RevisaoManual.AguardandoDecisao(item));
         return new SituacaoRevisao(Consolidar([estadoCi, estadoIa]), estadoCi, estadoIa, temSolicitacao);
     }
 
@@ -24,6 +25,8 @@ internal sealed record SituacaoRevisao(
         {
             (EstadoRevisao.Bloqueado, Resolucao.Aceita) => EstadoRevisao.Aprovado,
             (EstadoRevisao.Aviso, Resolucao.Ignorada) => EstadoRevisao.Aprovado,
+            (EstadoRevisao.Pendente, Resolucao.Manual) when verificacao is
+            { Origem: OrigemVerificacao.IA, Id: RevisaoManual.Identificador } => EstadoRevisao.Aprovado,
             _ => verificacao.Nivel
         };
 

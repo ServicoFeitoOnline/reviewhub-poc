@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Workspace } from '../core/workspace';
-import { states } from '../reviews/review-labels';
+import { reviewStatus, states } from '../reviews/review-labels';
 import { Icon } from '../shared/icon';
 import { AnalyticsFilters, metricsDefaults, periods, periodStart } from './analytics-filters';
 import { columns, metricsReport } from './metrics-report';
@@ -16,10 +16,12 @@ import { columns, metricsReport } from './metrics-report';
 })
 export class MetricsPage {
   private readonly workspace = inject(Workspace);
-  protected readonly filters = inject(AnalyticsFilters).metrics;
+  private readonly saved = inject(AnalyticsFilters).metrics;
+  protected readonly filters = this.saved.current;
   protected readonly periods = periods;
   protected readonly columns = columns;
   protected readonly states = states;
+  protected readonly reviewStatus = reviewStatus;
 
   private readonly projects = computed(() =>
     this.workspace
@@ -44,21 +46,21 @@ export class MetricsPage {
     const projects = this.repositories().filter(
       (project) => !this.pipeline() || project.pipeline === this.pipeline(),
     );
-    return metricsReport(projects, this.workspace.reviews(), periodStart(this.days()));
+    return metricsReport(projects, this.workspace.activeReviews(), periodStart(this.days()));
   });
 
   protected filter(change: Partial<typeof metricsDefaults>): void {
-    this.filters.update((current) => ({ ...current, ...change, expandedProject: '' }));
+    this.saved.set({ ...this.filters(), ...change, expandedProject: '' });
   }
 
   protected clear(): void {
-    this.filters.set(metricsDefaults);
+    this.saved.set(metricsDefaults);
   }
 
   protected toggleProject(projectId: string): void {
-    this.filters.update((current) => ({
-      ...current,
-      expandedProject: current.expandedProject === projectId ? '' : projectId,
-    }));
+    this.saved.set({
+      ...this.filters(),
+      expandedProject: this.filters().expandedProject === projectId ? '' : projectId,
+    });
   }
 }

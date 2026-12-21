@@ -74,7 +74,9 @@ import { initials } from './review-labels';
           }
           <span class="inline"><rh-icon name="git-merge" [size]="16" /> Destino <code>main</code></span>
           <span class="inline">
-            <span [class]="'avatar small a-' + selection.authorId">{{ initials(selection.authorName) }}</span>
+            <span [class]="'avatar small a-' + selection.authorId">{{
+              initials(selection.authorName)
+            }}</span>
             {{ selection.authorName }}
           </span>
         </div>
@@ -114,14 +116,17 @@ export class NewReview {
   protected readonly titleLimit = 120;
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly projects = computed(() => this.workspace.projects().filter((project) => project.local));
+  protected readonly projects = computed(() =>
+    this.workspace.projects().filter((project) => project.local),
+  );
   protected readonly projectId = signal(this.workspace.projectId() || this.projects()[0]?.id || '');
   protected readonly project = computed(() => this.projects().find((item) => item.id === this.projectId()));
   protected readonly branches = computed(() => {
     const authors = this.workspace
       .accounts()
       .filter(
-        (account) => account.active && (account.allProjects || account.projectIds.includes(this.projectId())),
+        (account) =>
+          account.active && (account.allProjects || account.projectIds.includes(this.projectId())),
       );
     const allowed = new Set(authors.map((author) => author.id));
     return this.workspace.branches().filter((item) => allowed.has(item.authorId));
@@ -151,7 +156,7 @@ export class NewReview {
         branch: this.branch(),
         title: this.title().trim(),
       });
-      if (this.workspace.projectId()) this.workspace.projectId.set(review.projectId);
+      if (this.workspace.projectId()) this.workspace.projectId.set(this.projectId());
       this.workspace.notify('Revisão criada para o PR #' + review.id + '.');
       this.dismiss.emit();
       await this.router.navigate(['/pull-requests', review.id]);

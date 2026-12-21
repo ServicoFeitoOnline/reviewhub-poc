@@ -18,5 +18,5 @@ public interface IServicoSessao
 
     void ExigirAdministradorGlobal();
 
-    Task MarcarNotificacoesComoLidasAsync(CancellationToken token);
+    Task MarcarNotificacoesComoLidasAsync(DateTimeOffset? ate, CancellationToken token);
 }

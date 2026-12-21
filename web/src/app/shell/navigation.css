@@ -15,7 +15,40 @@ header .scope-pop {
   right: auto;
 }
 header .alerts-pop {
-  width: min(390px, 93vw);
+  width: min(430px, 93vw);
+}
+.alerts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+.alerts-head h4 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.alerts-pop .project {
+  margin: 0 0 4px;
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 500;
+}
+.alerts-pop .unread {
+  background: #faf7fc;
+  margin-block: 3px;
+}
+.alerts-pop .unread::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
 }
 header .popover .option {
   color: var(--ink);
@@ -31,9 +64,15 @@ header .popover .avatar {
   color: var(--brand);
 }
 .read {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   color: var(--brand);
-  float: right;
+  font-weight: 500;
+}
+.read:hover {
+  text-decoration: underline;
 }
 .proj span:last-child {
   overflow-wrap: anywhere;

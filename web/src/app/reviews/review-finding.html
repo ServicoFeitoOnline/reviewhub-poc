@@ -2,12 +2,14 @@
 <article class="card finding" [class]="state()">
   <div class="check-head">
     <span class="status-square">
-      <rh-icon [name]="check.source === 'CI' ? 'workflow' : 'file-search'" [size]="21" />
+      <rh-icon [name]="icon()" [size]="21" />
     </span>
     <div>
       <span class="eyebrow">
-        {{ check.source === 'CI' ? 'Integração contínua' : 'Inteligência artificial' }} @if (check.rule &&
-        check.rule !== check.source) { · {{ check.rule }} }
+        {{ check.source === 'CI' ? 'Integração contínua' : 'Inteligência artificial' }}
+        @if (check.rule && check.rule !== check.source) {
+          · {{ check.rule }}
+        }
       </span>
       <h3>{{ check.title }}</h3>
     </div>
@@ -16,44 +18,60 @@
 
   <div class="check-content">
     @if (check.file) {
-    <span class="filename">
-      <rh-icon name="file-code-2" [size]="16" />
-      <code>{{ check.file }}</code>
-      @if (check.line) { <span>Linha {{ check.line }}</span> }
-    </span>
+      <span class="filename">
+        <rh-icon name="file-code-2" [size]="16" />
+        <code>{{ check.file }}</code>
+        @if (check.line && !check.code) {
+          <span>Linha {{ check.line }}</span>
+        }
+      </span>
     }
-    <p>{{ check.detail }}</p>
-    @if (check.suggestion) {
-    <div class="guidance">
-      <rh-icon name="file-diff" [size]="19" />
-      <div>
-        <b>Ação recomendada</b>
-        <p>{{ check.suggestion }}</p>
+    @if (check.code && check.line) {
+      <div class="code-line">
+        <span [attr.aria-label]="'Linha ' + check.line">{{ check.line }}</span>
+        <code>{{ check.code }}</code>
       </div>
-    </div>
-    } @if (check.reason) {
-    <div class="comment">
-      <b>{{ author() }} · {{ check.level === 'blocked' ? 'Justificativa' : 'Observação' }}</b>
-      <p>{{ check.reason }}</p>
-    </div>
-    } @if (check.decision) {
-    <div class="comment">
-      <b>Decisão do administrador</b>
-      <p>{{ check.decision }}</p>
-    </div>
-    } @if (check.resolution === 'ignored') {
-    <div class="note">
-      <rh-icon name="mail" [size]="16" /> Notificação ao líder técnico registrada no histórico.
-    </div>
-    } @if (check.actions.length) {
-    <div class="actions">
-      @for (action of check.actions; track action) {
-      <button type="button" class="btn" [class]="actions[action].style" (click)="decide.emit(action)">
-        <rh-icon [name]="actions[action].icon" [size]="17" />
-        {{ actions[action].title }}
-      </button>
-      }
-    </div>
+    }
+    @if (manual()) {
+      <p>Um administrador revisou o código deste commit. O resultado da CI permanece válido.</p>
+    } @else {
+      <p>{{ check.detail }}</p>
+    }
+    @if (check.suggestion && state() !== 'approved' && (!waiting() || check.actions.includes('manual'))) {
+      <div class="guidance">
+        <rh-icon name="file-diff" [size]="19" />
+        <div>
+          <b>Ação recomendada</b>
+          <p>{{ check.suggestion }}</p>
+        </div>
+      </div>
+    }
+    @if (check.reason) {
+      <div class="comment">
+        <b>{{ author() }} · {{ check.level === 'blocked' ? 'Justificativa' : 'Observação' }}</b>
+        <p>{{ check.reason }}</p>
+      </div>
+    }
+    @if (check.decision) {
+      <div class="comment">
+        <b>{{ manual() ? 'Justificativa da revisão humana' : 'Decisão do administrador' }}</b>
+        <p>{{ check.decision }}</p>
+      </div>
+    }
+    @if (check.resolution === 'ignored') {
+      <div class="note">
+        <rh-icon name="mail" [size]="16" /> Notificação ao líder técnico registrada no histórico.
+      </div>
+    }
+    @if (check.actions.length) {
+      <div class="actions">
+        @for (action of check.actions; track action) {
+          <button type="button" class="btn" [class]="actions[action].style" (click)="decide.emit(action)">
+            <rh-icon [name]="actions[action].icon" [size]="17" />
+            {{ actions[action].title }}
+          </button>
+        }
+      </div>
     }
   </div>
 </article>

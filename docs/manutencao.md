@@ -2,7 +2,7 @@
 
 ## Como acompanhar uma requisição
 
-A solução tem um projeto de API. O código da aplicação usa português. Os nomes das rotas, dos campos JSON, das configurações de integração e das colunas PostgreSQL preservam os contratos existentes.
+A solução contém a API e [ReviewHub.Tests](../Tests/ReviewHub.Tests/). Cada entidade e enum tem seu próprio arquivo em Dominio. O código da aplicação usa português. Os nomes das rotas, dos campos JSON, das configurações de integração e das colunas PostgreSQL preservam os contratos existentes.
 
 Cada tipo em [DTOs](../api/DTOs/) tem um arquivo próprio com o sufixo `DTO`. Por exemplo, [DecisaoRevisaoDTO.cs](../api/DTOs/DecisaoRevisaoDTO.cs) define os dados que o Angular envia quando alguém decide uma revisão.
 
@@ -16,7 +16,17 @@ Para acompanhar um pedido de exceção, siga o caminho de `POST /api/reviews/{id
 2. [ServicoRevisoes.DecidirAsync](../api/Servicos/ServicoRevisoes.cs) consulta o PR, verifica a permissão, compara a versão e valida o commit. [FluxoRevisao](../api/Servicos/FluxoRevisao.cs) define as ações permitidas e aplica a decisão.
 3. [RepositorioRevisoes](../api/Repositorios/RepositorioRevisoes.cs) executa o SQL pelo Dapper. O `UPDATE` exige a versão anterior. Se outro usuário já mudou o PR, a API devolve HTTP 409. Quando a decisão também gera uma entrega, [RepositorioEntregas](../api/Repositorios/RepositorioEntregas.cs) grava ambas na mesma transação.
 
-Nos repositórios, escreva a consulta SQL com parâmetros como `@Id` e passe os valores em `CommandDefinition`. Use `QuerySingleOrDefaultAsync` para uma linha opcional, `QueryAsync` para listas e `ExecuteAsync` para gravar. Os valores fornecidos pelo usuário devem sempre ser parâmetros.
+## Padrão dos repositórios
+
+Cada método deve permitir ler a consulta inteira, identificar os parâmetros e conferir o retorno no mesmo lugar.
+
+1. Escreva os nomes de métodos, variáveis, parâmetros e propriedades em português do Brasil. Use tipos explícitos em C# e alinhe as colunas do SQL. Preserve os nomes existentes no banco e use aliases como `"Name" AS "Nome"`.
+2. Declare o SQL completo dentro do método que o executa. Repita as colunas mesmo quando duas consultas forem parecidas. Não compartilhe trechos de SQL, filtros ou listas de colunas entre métodos. Cada consulta deve poder mudar de forma independente.
+3. Monte o `CommandDefinition` com os parâmetros, o cancelamento e a transação, quando houver. Passe os valores como parâmetros do Dapper. Use `QuerySingleOrDefaultAsync` para uma linha opcional, `QueryAsync` para listas e `ExecuteAsync` para gravar sem retorno de dados.
+4. Prefira a entidade de [Dominio](../api/Dominio/) quando o resultado corresponder ao modelo. Para contagens e verificações de existência, use o tipo simples correspondente.
+5. Quando o formato do banco exigir conversão, crie um DTO em [api/DTOs](../api/DTOs/), em arquivo próprio com o sufixo `DTO`. O DTO contém apenas dados. Faça a conversão no repositório e mantenha as regras de negócio nos serviços. Não declare tipos de retorno dentro do repositório.
+
+Em [RepositorioProjetos.ObterAsync](../api/Repositorios/RepositorioProjetos.cs), o Dapper preenche `Projeto` diretamente. Em [RepositorioRevisoes.ObterAsync](../api/Repositorios/RepositorioRevisoes.cs), o banco devolve o conteúdo da revisão em JSON. O método lê [RevisaoBancoDTO](../api/DTOs/RevisaoBancoDTO.cs) e devolve `RegistroRevisao` ao serviço.
 
 ## Onde alterar cada comportamento
 
@@ -41,7 +51,7 @@ Nos repositórios, escreva a consulta SQL com parâmetros como `@Id` e passe os 
 4. O navegador envia somente a ação, o motivo, a versão e os identificadores. A API busca o autor da sessão e valida a permissão no projeto. Uma decisão concorrente ou um novo commit exige recarregar os dados.
 5. A gravação da decisão inclui o histórico e as tarefas de entrega. O serviço publica o estado do commit e envia e-mail quando aplicável. Confira **Projetos e integrações → Entregas recentes** para diagnosticar falhas.
 
-Decisões permanecem válidas apenas no mesmo SHA e para achados iguais. Um commit novo preserva o histórico e exige revisão. Se a lista de testes relacionados mudar no mesmo SHA, a IA reavalia a alteração. Uma alteração na configuração de regras vale para as próximas análises.
+A decisão vale para o mesmo commit, destino e achado. O encerramento do PR bloqueia ações e preserva o histórico. Uma reabertura inicia nova avaliação. Um commit novo preserva o histórico e exige revisão. Se a lista de testes relacionados mudar no mesmo SHA, a IA reavalia a alteração. Uma alteração na configuração de regras vale para as próximas análises.
 
 ## Persistência e operação
 
@@ -53,7 +63,7 @@ Decisões permanecem válidas apenas no mesmo SHA e para achados iguais. Um comm
 
 ## Verificação antes de entregar
 
-Compile o Angular e a API em modo Release. Use o perfil local e configure `ConnectionStrings__ReviewHub` com um banco PostgreSQL vazio e exclusivo para testes.
+Comece por `dotnet test ReviewHub.sln -c Release`. Os testes acompanham a estrutura da API em `Tests/ReviewHub.Tests`. Compile o Angular e a API em modo Release. Use o perfil local e configure `ConnectionStrings__ReviewHub` com um banco PostgreSQL vazio e exclusivo para testes.
 
 | Caso | Ação | Resultado esperado |
 | --- | --- | --- |
@@ -64,6 +74,7 @@ Compile o Angular e a API em modo Release. Use o perfil local e configure `Conne
 | Múltiplas pendências | Ana resolve o aviso do PR 34 | A dependência proibida mantém o bloqueio. |
 | Falha de análise | Repetir a revisão do PR 36 | O estado pendente só muda após a nova análise. |
 | Escopo | Entrar como Rafael e depois como Marina | Rafael vê apenas a API do Consultivo. Marina pode consultar todos os projetos, sem aprovar exceções. |
+| Revisão humana | Criar um PR local com a branch `refactor/remover-legado` | Outro administrador pode concluir a análise com justificativa. A aprovação continua dependendo da CI. |
 | Concorrência | Abrir uma mesma exceção em duas abas e decidir em uma delas | A versão antiga não permite uma segunda decisão. |
 | Persistência | Decidir uma exceção e reiniciar a API usando o mesmo banco | A decisão permanece e a carga inicial não duplica os registros. |
 | Integração | Seguir o [roteiro de homologação](integracoes.md) | Somente a execução aprovada do SHA atual libera a etapa obrigatória. |

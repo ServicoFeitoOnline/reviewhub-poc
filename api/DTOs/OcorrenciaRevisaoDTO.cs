@@ -6,4 +6,5 @@ public sealed record OcorrenciaRevisaoDTO(
     string Detalhe,
     string Arquivo,
     int Linha,
-    string Sugestao);
+    string Sugestao,
+    string? CodigoFonte = null);

@@ -16,4 +16,5 @@ public sealed record VerificacaoPainelDTO(
     [property: JsonPropertyName("resolution")] Resolucao? Resolucao,
     [property: JsonPropertyName("reason")] string? Motivo,
     [property: JsonPropertyName("decision")] string? Decisao,
-    [property: JsonPropertyName("actions")] IReadOnlyList<AcaoRevisao> Acoes);
+    [property: JsonPropertyName("actions")] IReadOnlyList<AcaoRevisao> Acoes,
+    [property: JsonPropertyName("code")] string? Codigo);

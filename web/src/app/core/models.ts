@@ -1,6 +1,14 @@
 export type Role = 'admin' | 'author' | 'manager';
 export type ReviewState = 'approved' | 'blocked' | 'pending' | 'warning';
-export type ReviewAction = 'request' | 'accept' | 'reject' | 'ignore' | 'fix' | 'commit' | 'retry';
+export type ReviewAction =
+  | 'request'
+  | 'accept'
+  | 'reject'
+  | 'ignore'
+  | 'fix'
+  | 'commit'
+  | 'retry'
+  | 'manual';
 export type EventKind = 'review' | 'exception' | 'approval' | 'warning' | 'email' | 'commit';
 
 export interface User {
@@ -57,6 +65,12 @@ export interface Connections {
   email: boolean;
 }
 
+export interface ConnectionTest {
+  name: string;
+  ok: boolean;
+  message: string;
+}
+
 export interface Project extends Omit<ProjectInput, 'leadEmail' | 'version'> {
   leadEmail: string | null;
   version: string;
@@ -82,8 +96,9 @@ export interface Finding {
   detail: string;
   file: string | null;
   line: number | null;
+  code: string | null;
   suggestion: string | null;
-  resolution: 'requested' | 'accepted' | 'rejected' | 'ignored' | null;
+  resolution: 'requested' | 'accepted' | 'rejected' | 'ignored' | 'manual' | null;
   reason: string | null;
   decision: string | null;
   actions: ReviewAction[];
@@ -112,6 +127,7 @@ export interface Review {
   history: ReviewEvent[];
   externalId: number | null;
   url: string | null;
+  closed: boolean;
   state: ReviewState;
   ciState: ReviewState;
   aiState: ReviewState;

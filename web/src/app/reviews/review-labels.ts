@@ -1,11 +1,52 @@
-import type { ReviewAction, ReviewState } from '../core/models';
+import type { Finding, Review, ReviewAction, ReviewState } from '../core/models';
 
 export const states: Record<ReviewState, { label: string; plural: string; icon: string }> = {
   approved: { label: 'Aprovado', plural: 'Aprovados', icon: 'circle-check' },
   warning: { label: 'Com aviso', plural: 'Com avisos', icon: 'triangle-alert' },
   blocked: { label: 'Bloqueado', plural: 'Bloqueados', icon: 'circle-x' },
-  pending: { label: 'Em análise', plural: 'Em análise', icon: 'clock-3' },
+  pending: { label: 'Em análise', plural: 'Pendentes', icon: 'clock-3' },
 };
+
+export function awaitsManualReview(finding: Finding): boolean {
+  return finding.id === 'ai-manual' && finding.level === 'pending' && finding.resolution !== 'manual';
+}
+
+export function findingState(finding: Finding): ReviewState {
+  const { resolution, level } = finding;
+  return resolution === 'accepted' || resolution === 'ignored' || resolution === 'manual'
+    ? 'approved'
+    : level;
+}
+
+export function aiStatus(review: Review): { label: string; icon: string } {
+  if (review.checks.some(awaitsManualReview)) {
+    return { label: 'Aguardando revisão humana', icon: 'user-round' };
+  }
+  if (review.checks.some((finding) => finding.resolution === 'manual')) {
+    return { label: 'Revisão humana concluída', icon: 'user-round-check' };
+  }
+  const state = states[review.aiState];
+  return { label: 'IA · ' + state.label, icon: state.icon };
+}
+
+export function reviewStatus(review: Review): string {
+  if (review.closed) return 'Encerrado';
+  if (review.state === 'pending' && review.checks.some(awaitsManualReview)) return 'Revisão humana';
+  return states[review.state].label;
+}
+
+export const decisions = {
+  request: 'Exceção solicitada',
+  accept: 'Exceção aprovada',
+  reject: 'Exceção recusada',
+  ignore: 'Aviso ignorado',
+  manual: 'Revisão humana concluída',
+} satisfies Partial<Record<ReviewAction, string>>;
+
+export function decisionLabel(action: ReviewAction | null): string {
+  if (!action || action === 'commit' || action === 'fix' || action === 'retry') return '';
+  return decisions[action];
+}
 
 interface ActionLabel {
   title: string;
@@ -17,9 +58,9 @@ interface ActionLabel {
 }
 
 const opinion = {
-  label: 'Parecer',
-  placeholder: 'Registre os motivos da decisão.',
-  required: false,
+  label: 'Justificativa',
+  placeholder: 'Explique o motivo da sua decisão.',
+  required: true,
 };
 
 export const actions: Record<ReviewAction, ActionLabel> = {
@@ -52,6 +93,19 @@ export const actions: Record<ReviewAction, ActionLabel> = {
     icon: 'x',
     style: 'danger-outline',
     comment: opinion,
+  },
+  manual: {
+    title: 'Registrar revisão humana',
+    description:
+      'Confirme que revisou este commit. A decisão substitui apenas a análise da IA. A CI continua obrigatória.',
+    confirm: 'Confirmar revisão',
+    icon: 'user-round-check',
+    style: 'primary',
+    comment: {
+      label: 'Justificativa',
+      placeholder: 'O que você verificou para aprovar este código?',
+      required: true,
+    },
   },
   ignore: {
     title: 'Ignorar aviso',

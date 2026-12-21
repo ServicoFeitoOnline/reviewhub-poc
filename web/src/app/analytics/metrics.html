@@ -1,7 +1,7 @@
 <div class="page-heading">
   <div>
     <h1>Indicadores</h1>
-    <p>Situação atual dos PRs com atividade no período selecionado.</p>
+    <p>PRs ativos com alterações no período selecionado.</p>
   </div>
 </div>
 
@@ -15,7 +15,7 @@
       >
         <option value="">Todas as plataformas</option>
         @for (platform of platforms(); track platform) {
-        <option [value]="platform">{{ platform }}</option>
+          <option [value]="platform">{{ platform }}</option>
         }
       </select>
       <rh-icon name="chevron-down" [size]="15" />
@@ -28,7 +28,7 @@
       >
         <option value="">Todas as pipelines</option>
         @for (pipeline of pipelines(); track pipeline) {
-        <option [value]="pipeline">{{ pipeline }}</option>
+          <option [value]="pipeline">{{ pipeline }}</option>
         }
       </select>
       <rh-icon name="chevron-down" [size]="15" />
@@ -40,118 +40,129 @@
         (ngModelChange)="filter({ days: $event })"
       >
         @for (period of periods; track period.days) {
-        <option [ngValue]="period.days">{{ period.label }}</option>
+          <option [ngValue]="period.days">{{ period.label }}</option>
         }
       </select>
       <rh-icon name="chevron-down" [size]="15" />
     </label>
     @if (filtered()) {
-    <button type="button" class="btn link" (click)="clear()">
-      <rh-icon name="x" [size]="15" /> Limpar filtros
-    </button>
+      <button type="button" class="btn link" (click)="clear()">
+        <rh-icon name="x" [size]="15" /> Limpar filtros
+      </button>
     }
   </div>
 
-  @let data = report(); @if (data.total) {
-  <div class="ins-kpis" aria-live="polite">
-    <div class="card ins-metric">
-      <span class="inline"><rh-icon name="git-pull-request" /> PRs no período</span>
-      <strong>{{ data.total }}</strong>
+  @let data = report();
+  @if (data.total) {
+    <div class="ins-kpis" aria-live="polite">
+      <div class="card ins-metric">
+        <span class="inline"><rh-icon name="git-pull-request" /> PRs no período</span>
+        <strong>{{ data.total }}</strong>
+      </div>
+      <div class="card ins-metric">
+        <span class="inline"><rh-icon name="timer" /> Tempo médio até aprovação</span>
+        <strong>{{ data.average }}</strong>
+      </div>
+      <div class="card ins-metric">
+        <span class="inline"><rh-icon name="triangle-alert" /> Avisos ignorados</span>
+        <strong>{{ data.ignored }}</strong>
+      </div>
+      <div class="card ins-metric">
+        <span class="inline"><rh-icon name="shield-check" /> Exceções aprovadas</span>
+        <strong>{{ data.accepted }}</strong>
+      </div>
     </div>
-    <div class="card ins-metric">
-      <span class="inline"><rh-icon name="timer" /> Tempo médio até aprovação</span>
-      <strong>{{ data.average }}</strong>
-    </div>
-    <div class="card ins-metric">
-      <span class="inline"><rh-icon name="triangle-alert" /> Avisos ignorados</span>
-      <strong>{{ data.ignored }}</strong>
-    </div>
-    <div class="card ins-metric">
-      <span class="inline"><rh-icon name="shield-check" /> Exceções aprovadas</span>
-      <strong>{{ data.accepted }}</strong>
-    </div>
-  </div>
 
-  <div class="ins-breakdown">
-    <section class="card ins-box ins-distribution">
-      <h2 class="ins-label"><rh-icon name="chart-column" /> Situação dos PRs</h2>
-      <div class="ins-ring" [style.background-image]="data.ring">
-        <div><strong>{{ data.approvalRate }}%</strong><span>aprovados</span></div>
-      </div>
-      @for (slice of data.slices; track slice.state) {
-      <div class="ins-legend">
-        <i [style.background-color]="slice.color"></i>{{ slice.title }}<strong>{{ slice.count }}</strong>
-      </div>
-      }
-    </section>
-    <section class="card ins-box ins-table">
-      <div class="ins-pad">
-        <h2 class="ins-label"><rh-icon name="layers" /> Revisões por projeto</h2>
-        <small>{{ data.groups.length }} {{ data.groups.length === 1 ? 'projeto' : 'projetos' }}</small>
-      </div>
-      <div class="ins-head ins-project">
-        <span>Projeto e pipeline</span>
-        @for (column of columns; track column.state) {
-        <span [title]="states[column.state].plural">{{ column.heading }}</span>
+    <div class="ins-breakdown">
+      <section class="card ins-box ins-distribution">
+        <h2 class="ins-label"><rh-icon name="chart-column" /> Situação dos PRs</h2>
+        <div class="ins-ring" [style.background-image]="data.ring">
+          <div>
+            <strong>{{ data.approvalRate }}%</strong><span>aprovados</span>
+          </div>
+        </div>
+        @for (slice of data.slices; track slice.state) {
+          <div class="ins-legend">
+            <i [style.background-color]="slice.color"></i>{{ slice.title
+            }}<strong>{{ slice.count }}</strong>
+          </div>
         }
-        <span>Total</span>
-      </div>
-      @for (group of data.groups; track group.project.id) { @let expanded = filters().expandedProject ===
-      group.project.id;
-      <button
-        class="ins-project"
-        type="button"
-        (click)="toggleProject(group.project.id)"
-        [attr.aria-expanded]="expanded"
+      </section>
+      <section class="card ins-box ins-table">
+        <div class="ins-pad">
+          <h2 class="ins-label"><rh-icon name="layers" /> Revisões por projeto</h2>
+          <small>{{ data.groups.length }} {{ data.groups.length === 1 ? 'projeto' : 'projetos' }}</small>
+        </div>
+        <div class="ins-head ins-project">
+          <span>Projeto e pipeline</span>
+          @for (column of columns; track column.state) {
+            <span [title]="states[column.state].plural">{{ column.heading }}</span>
+          }
+          <span>Total</span>
+        </div>
+        @for (group of data.groups; track group.project.id) {
+          @let expanded = filters().expandedProject === group.project.id;
+          <button
+            class="ins-project"
+            type="button"
+            (click)="toggleProject(group.project.id)"
+            [attr.aria-expanded]="expanded"
+          >
+            <span class="project-name">
+              <strong>{{ group.project.name }}</strong>
+              <small>{{ group.project.platform }} · {{ group.project.pipeline }}</small>
+              <span class="state-bar" aria-hidden="true">
+                @for (part of group.totals; track part.state) {
+                  @if (part.count) {
+                    <i [style.width.%]="part.percent" [style.background-color]="part.color"></i>
+                  }
+                }
+              </span>
+            </span>
+            @for (part of group.totals; track part.state) {
+              <span class="count" [title]="part.title">
+                <span class="mobile-label" aria-hidden="true">{{ part.heading }}</span>
+                <span class="count-label">{{ part.title }} </span>{{ part.count }}
+              </span>
+            }
+            <strong class="count">
+              <span class="mobile-label" aria-hidden="true">Total</span>
+              <span class="count-label">Total </span>{{ group.rows.length }}
+            </strong>
+            <rh-icon name="chevron-down" [size]="16" />
+          </button>
+          @if (expanded) {
+            <div class="project-details">
+              @for (review of group.rows; track review.id) {
+                <a [routerLink]="['/pull-requests', review.id]" [queryParams]="{ origem: 'indicadores' }">
+                  <span
+                    ><b>#{{ review.externalId ?? review.id }}</b> {{ review.title }}</span
+                  >
+                  <span class="pill" [class]="review.state"><i></i>{{ reviewStatus(review) }}</span>
+                  <rh-icon name="chevron-right" [size]="15" />
+                </a>
+              }
+            </div>
+          }
+        }
+      </section>
+    </div>
+    <p class="ins-note">
+      <rh-icon name="info" [size]="16" />
+      <span
+        >O tempo médio considera a abertura e a última aprovação dos PRs aprovados. Os avisos e as exceções
+        contam apenas decisões tomadas no período.</span
       >
-        <span class="project-name">
-          <strong>{{ group.project.name }}</strong>
-          <small>{{ group.project.platform }} · {{ group.project.pipeline }}</small>
-          <span class="state-bar" aria-hidden="true">
-            @for (part of group.totals; track part.state) { @if (part.count) {
-            <i [style.width.%]="part.percent" [style.background-color]="part.color"></i>
-            } }
-          </span>
-        </span>
-        @for (part of group.totals; track part.state) {
-        <span class="count" [title]="part.title">
-          <span class="mobile-label" aria-hidden="true">{{ part.heading }}</span>
-          <span class="count-label">{{ part.title }} </span>{{ part.count }}
-        </span>
-        }
-        <strong class="count">
-          <span class="mobile-label" aria-hidden="true">Total</span>
-          <span class="count-label">Total </span>{{ group.rows.length }}
-        </strong>
-        <rh-icon name="chevron-down" [size]="16" />
-      </button>
-      @if (expanded) {
-      <div class="project-details">
-        @for (review of group.rows; track review.id) {
-        <a [routerLink]="['/pull-requests', review.id]" [queryParams]="{ origem: 'indicadores' }">
-          <span><b>#{{ review.id }}</b> {{ review.title }}</span>
-          <span class="pill" [class]="review.state"><i></i>{{ states[review.state].label }}</span>
-          <rh-icon name="chevron-right" [size]="15" />
-        </a>
-        }
-      </div>
-      } }
-    </section>
-  </div>
-  <p class="ins-note">
-    <rh-icon name="info" [size]="16" />
-    <span
-      >O tempo médio considera a abertura e a última aprovação dos PRs aprovados. Os avisos e as exceções
-      contam apenas decisões tomadas no período.</span
-    >
-  </p>
+    </p>
   } @else {
-  <div class="card ins-empty" role="status">
-    <rh-icon name="search-x" [size]="28" />
-    <strong
-      >{{ filtered() ? 'Nenhum PR corresponde aos filtros.' : 'Ainda não há PRs para analisar.' }}</strong
-    >
-    @if (filtered()) { <button type="button" class="btn secondary" (click)="clear()">Limpar filtros</button> }
-  </div>
+    <div class="card ins-empty" role="status">
+      <rh-icon name="search-x" [size]="28" />
+      <strong>{{
+        filtered() ? 'Nenhum PR corresponde aos filtros.' : 'Ainda não há PRs para analisar.'
+      }}</strong>
+      @if (filtered()) {
+        <button type="button" class="btn secondary" (click)="clear()">Limpar filtros</button>
+      }
+    </div>
   }
 </div>

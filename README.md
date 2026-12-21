@@ -2,7 +2,7 @@
 
 O ReviewHub centraliza revisões de pull requests, pedidos de exceção e decisões por projeto. A aplicação usa ASP.NET Core 10, Angular 21 e PostgreSQL 17. O servidor controla permissões, grava o histórico e publica o resultado de cada commit quando as integrações estão configuradas.
 
-A API segue o fluxo [Controllers](api/Controllers/) → [Serviços](api/Servicos/) → [Repositórios](api/Repositorios/). O Dapper executa SQL parametrizado usando o driver Npgsql. Veja o [guia de manutenção](docs/manutencao.md) para acompanhar uma revisão pelo código.
+A API segue o fluxo [Controllers](api/Controllers/) → [Serviços](api/Servicos/) → [Repositórios](api/Repositorios/). Cada método de consulta declara o próprio SQL e usa Dapper com Npgsql. O [padrão dos repositórios](docs/manutencao.md#padrão-dos-repositórios) explica quando usar uma entidade ou um DTO e traz exemplos em português.
 
 ## Iniciar no Mac
 
@@ -59,11 +59,17 @@ Para desenvolver a interface com atualização automática, deixe a API em execu
 | Administrador global | Tem as ações do administrador em todos os projetos e gerencia usuários e repositórios. Outra conta administrativa deve alterar seu acesso. |
 | Gestão | Consulta revisões, histórico e indicadores dos projetos atribuídos, sem mudar decisões. |
 
+## Verificar alterações
+
+Execute `dotnet test ReviewHub.sln` na raiz. Os [testes xUnit](Tests/ReviewHub.Tests/) usam serviços reais com repositórios e provedores em memória. Não precisam de PostgreSQL ou credenciais. Para verificar o Angular depois de instalar as dependências, execute `npm run check --prefix web`.
+
+Para experimentar o fluxo de revisão humana no ambiente local, abra **Nova revisão**, selecione a branch `refactor/remover-legado` e crie o PR. Entre como Lucas para conferir a pendência em **Exceções**. A autora dessa branch é Ana.
+
 ## Preparar o piloto
 
 1. Compile o Angular e execute `dotnet publish api/ReviewHub.csproj -c Release`. Hospede a saída em uma única instância com HTTPS, chaves de proteção persistentes e um banco PostgreSQL exclusivo para esse ambiente. Configure `ConnectionStrings__ReviewHub` pelo cofre de segredos.
 2. Use `ASPNETCORE_ENVIRONMENT=Production` e `LocalAccess=false`. Injete `Bootstrap__Email` e `Bootstrap__Password` pelo cofre de segredos na primeira inicialização. A senha deve ter de 12 a 128 caracteres. Remova as duas variáveis depois que o primeiro administrador existir. A inicialização em produção cria somente esse administrador.
-3. Cadastre o projeto, as contas da equipe e pelo menos um administrador que possa decidir pedidos de outros autores. Revise as regras de negócio de exemplo antes do primeiro PR. O login nativo com senha está disponível. O provedor corporativo de identidade ainda precisa ser definido.
+3. Cadastre o projeto, as contas da equipe e pelo menos um administrador que possa decidir pedidos de outros autores. Arquitetura e regra de negócio começam inativas em projetos integrados. Escreva as instruções do projeto antes de ativá-las. O aviso de ausência de testes já vem ativo. O login nativo com senha está disponível. O provedor corporativo de identidade ainda precisa ser definido.
 4. Siga o [guia de integrações](docs/integracoes.md) para GitLab ou Bitbucket Cloud, pipeline, API da OpenAI e proteção da branch. Confira um PR de cada tipo em homologação.
 5. Para e-mail, informe `Smtp__Host`, `Smtp__From` e `Smtp__Port`. O padrão é 587 com STARTTLS. A porta 465 usa TLS implícito. Informe também `Smtp__Username` e `Smtp__Password` quando o servidor exigir autenticação. Valide a entrega para uma caixa de homologação.
 

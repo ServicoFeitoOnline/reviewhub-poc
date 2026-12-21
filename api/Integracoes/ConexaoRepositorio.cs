@@ -21,7 +21,8 @@ internal sealed class ConexaoRepositorio(
 
     private HttpRequestMessage CriarRequisicao(HttpMethod metodo, string caminho, HttpContent? conteudo)
     {
-        HttpRequestMessage requisicao = new(metodo, $"{urlApi}/{caminho}") { Content = conteudo };
+        string url = string.IsNullOrEmpty(caminho) ? urlApi : $"{urlApi}/{caminho}";
+        HttpRequestMessage requisicao = new(metodo, url) { Content = conteudo };
         autenticar(requisicao.Headers);
         return requisicao;
     }

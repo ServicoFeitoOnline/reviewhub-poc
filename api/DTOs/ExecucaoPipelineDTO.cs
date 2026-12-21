@@ -7,4 +7,5 @@ public sealed record ExecucaoPipelineDTO(
     string Sha,
     [property: JsonPropertyName("run")] long Execucao,
     [property: JsonPropertyName("results")] List<ResultadoRegraDTO> Resultados,
-    [property: JsonPropertyName("relatedTests")] List<string>? TestesRelacionados);
+    [property: JsonPropertyName("relatedTests")] List<string>? TestesRelacionados,
+    [property: JsonPropertyName("target")] string? Destino = null);

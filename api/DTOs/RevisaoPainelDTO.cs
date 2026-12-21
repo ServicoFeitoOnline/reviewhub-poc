@@ -22,4 +22,5 @@ public sealed record RevisaoPainelDTO(
     [property: JsonPropertyName("version")] int Versao,
     [property: JsonPropertyName("actions")] IReadOnlyList<AcaoRevisao> Acoes,
     [property: JsonPropertyName("checks")] IReadOnlyList<VerificacaoPainelDTO> Verificacoes,
-    [property: JsonPropertyName("history")] IReadOnlyList<EventoPainelDTO> Historico);
+    [property: JsonPropertyName("history")] IReadOnlyList<EventoPainelDTO> Historico,
+    [property: JsonPropertyName("closed")] bool Encerrada);

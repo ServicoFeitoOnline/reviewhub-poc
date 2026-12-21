@@ -19,6 +19,7 @@ public sealed class ServicoPipeline(
     private const int LimiteResultados = 50;
     private const int LimiteTestesRelacionados = 100;
     private const int LimiteNomeTeste = 180;
+    private const int LimiteDestino = 255;
 
     private string? ObterChave(string projetoId) =>
         configuracao[$"Integrations:Projects:{projetoId}:CiKey"];
@@ -42,9 +43,25 @@ public sealed class ServicoPipeline(
         if (relatorio.Execucao != execucao) return null;
 
         RegistroRevisao? registro = await revisoes.ObterPorIdExternoAsync(projetoId, idExterno, token);
-        EstadoRevisao estado = registro?.Revisao.Sha == commit && registro.ExecucaoAplicada == execucao
-            ? SituacaoRevisao.Calcular(registro.Revisao).Estado : EstadoRevisao.Pendente;
+        EstadoRevisao estado = EstadoRevisao.Pendente;
+        if (registro is not null && CorrespondeARevisao(relatorio, registro))
+            estado = SituacaoRevisao.Calcular(registro.Revisao).Estado;
+
         return new DecisaoPipelineDTO(estado, commit, execucao, PodeIntegrar: estado == EstadoRevisao.Aprovado);
+    }
+
+    internal static bool CorrespondeARevisao(RelatorioPipeline relatorio, RegistroRevisao registro)
+    {
+        Revisao revisao = registro.Revisao;
+        return !revisao.Encerrada && revisao.Sha == relatorio.Sha && registro.ExecucaoAplicada == relatorio.Execucao &&
+            DestinoValido(relatorio, revisao.Destino, revisao.ExecucaoInvalidada);
+    }
+
+    internal static bool DestinoValido(RelatorioPipeline relatorio, string destino, long? execucaoInvalidada)
+    {
+        // Sem o destino não há como diferenciar um resultado atrasado do anterior no mesmo SHA.
+        if (relatorio.Destino is null) return execucaoInvalidada is null;
+        return relatorio.Destino == destino && relatorio.Execucao > execucaoInvalidada.GetValueOrDefault();
     }
 
     public async Task<bool> RegistrarAsync(string projetoId, ExecucaoPipelineDTO entrada, CancellationToken token)
@@ -57,9 +74,20 @@ public sealed class ServicoPipeline(
         Projeto? projeto = await projetos.ObterComRegrasAsync(projetoId, token);
         if (projeto is null || projeto.Local) throw new NaoEncontradoException();
 
+        if (entrada.Destino is null)
+        {
+            RegistroRevisao? registro = await revisoes.ObterPorIdExternoAsync(projetoId, entrada.IdExterno, token);
+            if (registro?.Revisao.Sha == sha && registro.Revisao.ExecucaoInvalidada.HasValue)
+                throw new RegraNegocioException("Informe a branch de destino em target para revisar novamente este commit.");
+        }
+
         RelatorioPipeline relatorio = new()
         {
-            ProjetoId = projetoId, IdExterno = entrada.IdExterno, Sha = sha, Execucao = entrada.Execucao,
+            ProjetoId = projetoId,
+            IdExterno = entrada.IdExterno,
+            Sha = sha,
+            Execucao = entrada.Execucao,
+            Destino = entrada.Destino is null ? null : Validacao.Obrigatorio(entrada.Destino, "o destino", LimiteDestino),
             Verificacoes = ValidarResultados(projeto, entrada.Resultados),
             TestesRelacionados = ValidarTestes(entrada.TestesRelacionados)
         };

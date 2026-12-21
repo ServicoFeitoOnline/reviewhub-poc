@@ -30,12 +30,13 @@ export interface ReviewCommand {
     >
       <p class="intro">{{ action.description }}</p>
       <div class="ref">
-        <b>PR #{{ review.id }}</b> · {{ command().finding?.title || review.title }}
-        <small>{{ projectName() }} · {{ review.sha }}</small>
+        <b>PR #{{ review.externalId ?? review.id }}</b> · {{ command().finding?.title || review.title }}
+        <small>{{ projectName() }} · {{ review.branch }} → {{ review.target }}</small>
+        <small>Commit {{ review.sha }}</small>
       </div>
       @if (action.comment; as comment) {
         <label class="field">
-          <span>{{ comment.label }}{{ comment.required ? '' : ' (opcional)' }}</span>
+          <span>{{ comment.label }}{{ comment.required ? ' (obrigatória)' : ' (opcional)' }}</span>
           <textarea
             #reasonField
             rows="4"
@@ -70,7 +71,9 @@ export class ReviewDecision {
   private readonly outdated = computed(() => {
     const selected = this.command().review;
     const current = this.workspace.allReviews().find((item) => item.id === selected.id);
-    return current?.version !== selected.version;
+    return (
+      !current || current.closed || current.version !== selected.version || current.sha !== selected.sha
+    );
   });
   protected readonly error = computed(() =>
     this.outdated() && !this.busy()
@@ -103,8 +106,9 @@ export class ReviewDecision {
     try {
       await this.workspace.act(review, action, finding?.id ?? null, this.reason().trim());
       const updated = this.workspace.allReviews().find((item) => item.id === review.id);
-      const status = updated?.state === 'approved' ? ' aprovado.' : ' atualizado.';
-      this.workspace.notify('PR #' + review.id + status);
+      const approved = !this.workspace.needsRefresh() && updated?.state === 'approved' && !updated.closed;
+      const status = approved ? ' aprovado.' : ' atualizado.';
+      this.workspace.notify('PR #' + (review.externalId ?? review.id) + status);
       this.dismiss.emit();
     } catch (error) {
       this.serverError.set(errorMessage(error));

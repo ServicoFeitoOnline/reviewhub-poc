@@ -16,7 +16,7 @@ import { initials } from '../reviews/review-labels';
 type Menu = 'scope' | 'account' | 'people' | 'alerts' | '';
 const MOBILE_QUERY = '(max-width: 1000px)';
 const REFRESH_INTERVAL = 45_000;
-const MAX_ALERTS = 15;
+const RECENT_ALERTS = 15;
 const projectIcons: Record<string, string> = {
   api: 'braces',
   portal: 'app-window',
@@ -43,11 +43,12 @@ export class Navigation implements OnInit, OnDestroy {
   protected readonly user = this.store.user;
   protected readonly menu = signal<Menu>('');
   protected readonly refreshing = signal(false);
+  protected readonly markingRead = signal(false);
   protected readonly current = computed(() =>
     this.store.projects().find((p) => p.id === this.store.projectId()),
   );
   protected readonly requests = computed(
-    () => this.store.reviews().filter((review) => review.hasRequest).length,
+    () => this.store.activeReviews().filter((review) => review.hasRequest).length,
   );
   protected readonly mainLinks = [
     { path: 'pull-requests', icon: 'git-pull-request', title: 'Pull requests' },
@@ -60,27 +61,35 @@ export class Navigation implements OnInit, OnDestroy {
     { path: 'acessos', icon: 'users-round', title: 'Perfis de acesso' },
     { path: 'projetos', icon: 'settings-2', title: 'Projetos e integrações' },
   ];
-  protected readonly alerts = computed(() =>
-    this.store
-      .reviews()
+  protected readonly alerts = computed(() => {
+    const user = this.user();
+    const readThrough = user.readThrough ? Date.parse(user.readThrough) : 0;
+    const names = new Map(this.store.projects().map((project) => [project.id, project.name]));
+
+    // A leitura vale para a conta inteira, inclusive fora do projeto em exibição.
+    return this.store
+      .allReviews()
       .flatMap((review) =>
         review.history
           .filter(
             (event) =>
-              event.actor !== this.user().id &&
+              event.actor !== user.id &&
               (event.kind === 'exception' ||
                 event.kind === 'email' ||
-                (this.user().id === review.authorId && event.kind === 'approval')),
+                event.action === 'manual' ||
+                (user.id === review.authorId && event.kind === 'approval')),
           )
-          .map((event) => ({ ...event, id: review.id, title: review.title })),
+          .map((event) => ({
+            ...event,
+            review,
+            project: names.get(review.projectId) ?? review.projectId,
+            unread: Date.parse(event.at) > readThrough,
+          })),
       )
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-      .slice(0, MAX_ALERTS),
-  );
-  protected readonly unread = computed(() => {
-    const readThrough = this.user().readThrough;
-    return this.alerts().some((event) => !readThrough || Date.parse(event.at) > Date.parse(readThrough));
+      .filter((event, index) => event.unread || index < RECENT_ALERTS);
   });
+  protected readonly unread = computed(() => this.alerts().some((event) => event.unread));
   private refreshTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
@@ -135,11 +144,22 @@ export class Navigation implements OnInit, OnDestroy {
     }
   }
 
+  protected openAlert(projectId: string): void {
+    if (this.store.projectId()) this.store.projectId.set(projectId);
+    this.close();
+  }
+
   protected async markRead(): Promise<void> {
+    const through = this.alerts()[0]?.at;
+    if (!through || this.markingRead()) return;
+
+    this.markingRead.set(true);
     try {
-      await this.store.markRead();
+      await this.store.markRead(through);
     } catch (error) {
       this.store.notify(errorMessage(error));
+    } finally {
+      this.markingRead.set(false);
     }
   }
 

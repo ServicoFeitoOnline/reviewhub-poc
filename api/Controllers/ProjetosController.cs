@@ -6,7 +6,7 @@ namespace ReviewHub.Controllers;
 
 [ApiController]
 [Route("api/projects")]
-public sealed class ProjetosController(IServicoProjetos projetos) : ControllerBase
+public sealed class ProjetosController(IServicoProjetos projetos, IServicoConexoes conexoes) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> SalvarAsync(EdicaoProjetoDTO dados, CancellationToken token)
@@ -14,6 +14,11 @@ public sealed class ProjetosController(IServicoProjetos projetos) : ControllerBa
         await projetos.SalvarAsync(dados, token);
         return NoContent();
     }
+
+    [HttpPost("{id}/connections/test")]
+    public async Task<ActionResult<IReadOnlyList<ResultadoConexaoDTO>>> TestarConexoesAsync(
+        string id, CancellationToken token) =>
+        Ok(await conexoes.TestarAsync(id, token));
 
     [HttpPut("{id}/rules/{codigo}")]
     public async Task<IActionResult> SalvarRegraAsync(

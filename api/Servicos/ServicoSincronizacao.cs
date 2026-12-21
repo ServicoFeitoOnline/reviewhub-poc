@@ -31,19 +31,15 @@ public sealed class ServicoSincronizacao(
         if (entrega.Tipo == TipoEntrega.Sincronizacao)
             return await SincronizarAsync(projeto, idExterno, registro, token);
 
-        if (registro is null || registro.Revisao.Id != entrega.RevisaoId || registro.Revisao.Sha != entrega.Sha)
+        if (registro is null || registro.Revisao.Encerrada ||
+            registro.Revisao.Id != entrega.RevisaoId || registro.Revisao.Sha != entrega.Sha)
             return new ResultadoEntregaDTO(EstadoEntrega.Substituida);
 
         if (entrega.Tipo == TipoEntrega.Analise)
             return await AnalisarAsync(projeto, idExterno, registro, token);
 
         if (entrega.Tipo == TipoEntrega.Status)
-        {
-            Revisao revisao = registro.Revisao;
-            EstadoRevisao estado = SituacaoRevisao.Calcular(revisao).Estado;
-            await git.PublicarAsync(new AlvoRepositorio(projeto), revisao.Sha, estado, token, revisao.Branch);
-            return new ResultadoEntregaDTO(EstadoEntrega.Concluida);
-        }
+            return await PublicarAsync(projeto, idExterno, registro, token);
 
         throw new IntegracaoException("Tipo de tarefa incompatível com o repositório.");
     }
@@ -51,24 +47,28 @@ public sealed class ServicoSincronizacao(
     private async Task<ResultadoEntregaDTO> SincronizarAsync(
         Projeto projeto, int idExterno, RegistroRevisao? registro, CancellationToken token)
     {
-        DadosPullRequestDTO pr = await git.ObterAsync(new AlvoRepositorio(projeto), idExterno, token);
+        AlvoRepositorio alvo = new(projeto);
+        DadosPullRequestDTO? pr = await git.ObterAsync(alvo, idExterno, token, incluirDiff: false);
+        if (pr is null) return await EncerrarAsync(projeto.Id, idExterno, registro, token);
+
         Revisao? anterior = registro?.Revisao;
         Conta autor = await ObterAutorAsync(projeto, pr.ChaveAutor, anterior?.AutorId, token);
-        RelatorioPipeline? relatorio = await ObterRelatorioAsync(projeto.Id, pr, token);
-
         bool novoCommit = anterior?.Sha != pr.Sha;
-        // A primeira execução da CI pode informar testes que já existiam fora do diff.
-        bool exigeAnalise = relatorio is not null &&
-            (novoCommit || registro?.ExecucaoAplicada is null || relatorio.ExecucaoDosTestes > registro.ExecucaoAplicada);
+        bool reiniciar = anterior is not null && (anterior.Encerrada || anterior.Destino != pr.Destino);
+        long? invalidada = novoCommit ? null : anterior?.ExecucaoInvalidada;
+        if (reiniciar && !novoCommit && registro is not null)
+            invalidada = UltimaExecucao(registro);
 
-        List<Verificacao> verificacoes = relatorio is null ? [AguardandoPipeline] : [.. relatorio.Verificacoes];
-        if (anterior is null || novoCommit || exigeAnalise)
-            verificacoes.Add(AguardandoRevisao);
-        else
-            verificacoes.AddRange(anterior.Verificacoes.Where(item => item.Origem == OrigemVerificacao.IA));
+        RelatorioPipeline? relatorio = await ObterRelatorioAsync(projeto.Id, pr, invalidada, token);
+        // A CI pode informar testes que já existiam fora do diff.
+        bool testesAtualizados = relatorio is not null &&
+            (registro?.ExecucaoAplicada is null || relatorio.ExecucaoDosTestes > registro.ExecucaoAplicada);
+        bool novaAnalise = novoCommit || reiniciar || testesAtualizados;
+        List<Verificacao> verificacoes = MontarVerificacoes(relatorio, novaAnalise ? null : anterior);
 
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         Revisao atual;
+        bool mudouExecucao = registro?.ExecucaoAplicada != relatorio?.Execucao;
         if (registro is null)
         {
             int id = await revisoes.ProximoIdAsync(token);
@@ -78,59 +78,142 @@ public sealed class ServicoSincronizacao(
         }
         else
         {
-            atual = FluxoRevisao.Revisar(registro.Revisao, pr.Sha, verificacoes, agora) with
+            atual = reiniciar
+                ? FluxoRevisao.Reiniciar(registro.Revisao, pr.Sha, pr.Destino, verificacoes, agora)
+                : FluxoRevisao.Revisar(registro.Revisao, pr.Sha, verificacoes, agora);
+            atual = atual with
             {
                 Titulo = pr.Titulo.Trim(),
                 Branch = pr.Branch,
-                Destino = pr.Destino,
+                ExecucaoInvalidada = invalidada,
                 Url = pr.Url
             };
-            if (anterior == atual && registro.ExecucaoAplicada == relatorio?.Execucao)
+            if (anterior == atual && !mudouExecucao)
                 return new ResultadoEntregaDTO(EstadoEntrega.Concluida);
 
             registro = FluxoRevisao.AtualizarRegistro(registro, atual) with { ExecucaoAplicada = relatorio?.Execucao };
         }
 
         List<Entrega> proximas = [];
-        if (novoCommit || SituacaoRevisao.MudouEstado(anterior, atual))
+        if (novoCommit || reiniciar || mudouExecucao || SituacaoRevisao.MudouEstado(anterior, atual))
             proximas.Add(FabricaEntregas.ParaRevisao(atual, TipoEntrega.Status));
-        if (exigeAnalise)
+        if (novaAnalise && relatorio is not null)
             proximas.Add(FabricaEntregas.ParaRevisao(atual, TipoEntrega.Analise));
         return new ResultadoEntregaDTO(EstadoEntrega.Concluida, registro) { Proximas = proximas };
     }
 
+    private static List<Verificacao> MontarVerificacoes(RelatorioPipeline? relatorio, Revisao? revisaoReutilizavel)
+    {
+        List<Verificacao> verificacoes = relatorio is null ? [AguardandoPipeline] : [.. relatorio.Verificacoes];
+        if (revisaoReutilizavel is null)
+        {
+            verificacoes.Add(AguardandoRevisao);
+        }
+        else
+        {
+            verificacoes.AddRange(revisaoReutilizavel.Verificacoes.Where(item => item.Origem == OrigemVerificacao.IA));
+        }
+        return verificacoes;
+    }
+
+    private static long UltimaExecucao(RegistroRevisao registro) =>
+        Math.Max(registro.Revisao.ExecucaoInvalidada.GetValueOrDefault(), registro.ExecucaoAplicada.GetValueOrDefault());
+
+    public async Task<RegistroRevisao?> PrepararEncerramentoAsync(
+        string projetoId, EventoRepositorioDTO evento, CancellationToken token)
+    {
+        RegistroRevisao? registro = await revisoes.ObterPorIdExternoAsync(projetoId, evento.IdExterno, token);
+        if (registro is null || registro.Revisao.UltimoEncerramento >= evento.OcorridoEm) return null;
+
+        ResultadoEntregaDTO resultado = await EncerrarAsync(projetoId, evento.IdExterno, registro, token, evento.OcorridoEm);
+        return resultado.Registro;
+    }
+
+    private async Task<ResultadoEntregaDTO> EncerrarAsync(
+        string projetoId, int idExterno, RegistroRevisao? registro, CancellationToken token,
+        DateTimeOffset? ocorridoEm = null)
+    {
+        if (registro is null) return new ResultadoEntregaDTO(EstadoEntrega.Concluida);
+
+        Revisao revisao = registro.Revisao;
+        // Uma CI atrasada pode chegar mesmo depois do evento de encerramento.
+        RelatorioPipeline? ultimo = await pipelines.ObterAsync(projetoId, idExterno, revisao.Sha, token);
+        long invalidada = Math.Max(UltimaExecucao(registro), ultimo?.Execucao ?? 0);
+        if (revisao.Encerrada && revisao.ExecucaoInvalidada == invalidada && ocorridoEm is null)
+            return new ResultadoEntregaDTO(EstadoEntrega.Concluida);
+
+        Revisao encerrada = FluxoRevisao.Encerrar(revisao, DateTimeOffset.UtcNow) with
+        {
+            ExecucaoInvalidada = invalidada,
+            UltimoEncerramento = ocorridoEm ?? revisao.UltimoEncerramento
+        };
+        registro = FluxoRevisao.AtualizarRegistro(registro, encerrada) with { ExecucaoAplicada = null };
+        return new ResultadoEntregaDTO(EstadoEntrega.Concluida, registro);
+    }
+
+    private async Task<ResultadoEntregaDTO> PublicarAsync(
+        Projeto projeto, int idExterno, RegistroRevisao registro, CancellationToken token)
+    {
+        Revisao revisao = registro.Revisao;
+        AlvoRepositorio alvo = new(projeto);
+        DadosPullRequestDTO? pr = await git.ObterAsync(alvo, idExterno, token, incluirDiff: false);
+        if (pr is null) return await EncerrarAsync(projeto.Id, idExterno, registro, token);
+        if (pr.Sha != revisao.Sha || pr.Destino != revisao.Destino)
+            return Ressincronizar(projeto.Id, idExterno);
+
+        EstadoRevisao estado = SituacaoRevisao.Calcular(revisao).Estado;
+        if (estado == EstadoRevisao.Aprovado)
+        {
+            RelatorioPipeline? relatorio = await pipelines.ObterAsync(projeto.Id, idExterno, pr.Sha, token);
+            if (relatorio is null || !ServicoPipeline.CorrespondeARevisao(relatorio, registro))
+                return Ressincronizar(projeto.Id, idExterno);
+        }
+
+        await git.PublicarAsync(alvo, pr.Sha, estado, token, pr.Branch);
+        return new ResultadoEntregaDTO(EstadoEntrega.Concluida);
+    }
+
+    private static ResultadoEntregaDTO Ressincronizar(string projetoId, int idExterno) =>
+        new(EstadoEntrega.Substituida) { Proximas = [FabricaEntregas.Sincronizar(projetoId, idExterno)] };
+
     private async Task<ResultadoEntregaDTO> AnalisarAsync(
         Projeto projeto, int idExterno, RegistroRevisao registro, CancellationToken token)
     {
-        if (SituacaoRevisao.Calcular(registro.Revisao).EstadoIa != EstadoRevisao.Pendente)
+        Revisao revisao = registro.Revisao;
+        if (registro.ExecucaoAplicada is null || SituacaoRevisao.Calcular(revisao).EstadoIa != EstadoRevisao.Pendente)
             return new ResultadoEntregaDTO(EstadoEntrega.Substituida);
 
-        DadosPullRequestDTO pr = await git.ObterAsync(new AlvoRepositorio(projeto), idExterno, token);
-        if (pr.Sha != registro.Revisao.Sha)
-        {
-            return new ResultadoEntregaDTO(EstadoEntrega.Substituida)
-            {
-                Proximas = [FabricaEntregas.Sincronizar(projeto.Id, idExterno)]
-            };
-        }
+        AlvoRepositorio alvo = new(projeto);
+        DadosPullRequestDTO? pr = await git.ObterAsync(alvo, idExterno, token);
+        if (pr is null) return await EncerrarAsync(projeto.Id, idExterno, registro, token);
+        if (pr.Sha != revisao.Sha || pr.Destino != revisao.Destino)
+            return Ressincronizar(projeto.Id, idExterno);
 
-        await ObterAutorAsync(projeto, pr.ChaveAutor, registro.Revisao.AutorId, token);
-        RelatorioPipeline relatorio = await ObterRelatorioAsync(projeto.Id, pr, token)
-            ?? throw new IntegracaoException("A pipeline ainda não informou o resultado deste commit.");
+        await ObterAutorAsync(projeto, pr.ChaveAutor, revisao.AutorId, token);
+        RelatorioPipeline? relatorio = await ObterRelatorioAsync(projeto.Id, pr, revisao.ExecucaoInvalidada, token);
+        if (relatorio is null) return Ressincronizar(projeto.Id, idExterno);
 
         pr = pr with { TestesRelacionados = relatorio.TestesRelacionados };
-        List<Verificacao> resultado = await RevisarCodigoAsync(projeto, pr, token);
-
-        // Se os testes mudaram durante a análise, a IA precisa revisar o novo contexto.
-        RelatorioPipeline ultimo = await ObterRelatorioAsync(projeto.Id, pr, token) ?? relatorio;
-        if (ultimo.Execucao != relatorio.Execucao &&
-            !ultimo.TestesRelacionados.SequenceEqual(relatorio.TestesRelacionados))
+        List<Verificacao> resultado;
+        try
         {
-            return new ResultadoEntregaDTO(EstadoEntrega.Substituida)
-            {
-                Proximas = [FabricaEntregas.ParaRevisao(registro.Revisao, TipoEntrega.Analise)]
-            };
+            resultado = await RevisarCodigoAsync(projeto, pr, token);
         }
+        catch (Exception erro)
+        {
+            string mensagem = erro is IntegracaoException ? erro.Message : "Não foi possível concluir a análise pela IA.";
+            throw new FalhaAnaliseException(mensagem, erro);
+        }
+
+        // A IA pode terminar depois de um novo commit, troca de destino ou reexecução da CI.
+        DadosPullRequestDTO? confirmado = await git.ObterAsync(alvo, idExterno, token, incluirDiff: false);
+        if (confirmado is null) return await EncerrarAsync(projeto.Id, idExterno, registro, token);
+        if (confirmado.Sha != pr.Sha || confirmado.Destino != pr.Destino || confirmado.ChaveAutor != pr.ChaveAutor)
+            return Ressincronizar(projeto.Id, idExterno);
+
+        RelatorioPipeline? ultimo = await ObterRelatorioAsync(projeto.Id, pr, revisao.ExecucaoInvalidada, token);
+        if (ultimo is null || !ultimo.TestesRelacionados.SequenceEqual(relatorio.TestesRelacionados))
+            return Ressincronizar(projeto.Id, idExterno);
 
         List<Verificacao> verificacoes = [.. ultimo.Verificacoes, .. resultado];
         Revisao atual = FluxoRevisao.Revisar(registro.Revisao, pr.Sha, verificacoes, DateTimeOffset.UtcNow);
@@ -144,6 +227,8 @@ public sealed class ServicoSincronizacao(
     private async Task<List<Verificacao>> RevisarCodigoAsync(
         Projeto projeto, DadosPullRequestDTO pr, CancellationToken token)
     {
+        if (pr.ErroDiff is not null) throw new IntegracaoException(pr.ErroDiff);
+
         List<InstrucaoRevisaoDTO> regras = projeto.Regras
             .Where(regra => regra.Ativa && CatalogoRegras.Obter(regra.Codigo).Origem == OrigemVerificacao.IA)
             .Select(regra => new InstrucaoRevisaoDTO(regra.Codigo, regra.Descricao))
@@ -166,17 +251,20 @@ public sealed class ServicoSincronizacao(
             DefinicaoRegra definicao = CatalogoRegras.Obter(ocorrencia.Codigo);
             EstadoRevisao nivel = CatalogoRegras.NivelDaFalha(definicao);
             resultado.Add(new Verificacao($"ai-{resultado.Count + 1}", OrigemVerificacao.IA, nivel, ocorrencia.Codigo,
-                ocorrencia.Titulo, ocorrencia.Detalhe, ocorrencia.Arquivo, ocorrencia.Linha, ocorrencia.Sugestao));
+                ocorrencia.Titulo, ocorrencia.Detalhe, ocorrencia.Arquivo, ocorrencia.Linha, ocorrencia.Sugestao,
+                Codigo: ocorrencia.CodigoFonte));
         }
         return resultado;
     }
 
     private async Task<RelatorioPipeline?> ObterRelatorioAsync(
-        string projetoId, DadosPullRequestDTO pr, CancellationToken token)
+        string projetoId, DadosPullRequestDTO pr, long? execucaoInvalidada, CancellationToken token)
     {
         RelatorioPipeline? relatorio = await pipelines.ObterAsync(projetoId, pr.IdExterno, pr.Sha, token);
-        if (relatorio is not null && (relatorio.Verificacoes.Count == 0 ||
-            relatorio.Verificacoes.Any(item => item.Origem != OrigemVerificacao.CI)))
+        if (relatorio is null || !ServicoPipeline.DestinoValido(relatorio, pr.Destino, execucaoInvalidada))
+            return null;
+
+        if (relatorio.Verificacoes.Count == 0 || relatorio.Verificacoes.Any(item => item.Origem != OrigemVerificacao.CI))
             throw new IntegracaoException("A pipeline enviou um resultado de origem inválida.");
 
         return relatorio;

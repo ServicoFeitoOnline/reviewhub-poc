@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ReviewHub.Dominio;
 using ReviewHub.DTOs;
@@ -15,7 +16,17 @@ internal sealed class IntegracaoGit(IConfiguration configuracao, ClienteHttpProv
 
     public bool Configurada(AlvoRepositorio alvo) => CriarConexao(alvo) is not null;
 
-    public int? LerWebhook(AlvoRepositorio alvo, IReadOnlyDictionary<string, string> cabecalhos, byte[] conteudo)
+    public async Task TestarConexaoAsync(AlvoRepositorio alvo, CancellationToken cancelamento)
+    {
+        ConexaoRepositorio conexao = ObterConexao(alvo);
+        JsonElement repositorio = await http.LerJsonAsync(conexao.CriarGet(string.Empty), cancelamento);
+        string campo = alvo.Plataforma == GitLab ? "path_with_namespace" : "full_name";
+        if (!string.Equals(repositorio.Texto(campo), alvo.Repositorio, StringComparison.OrdinalIgnoreCase))
+            throw new IntegracaoException("O repositório retornado pelo provedor diverge do cadastro.");
+    }
+
+    public EventoRepositorioDTO? LerWebhook(
+        AlvoRepositorio alvo, IReadOnlyDictionary<string, string> cabecalhos, byte[] conteudo)
     {
         ConexaoRepositorio conexao = ObterConexao(alvo);
         return alvo.Plataforma == GitLab
@@ -23,7 +34,8 @@ internal sealed class IntegracaoGit(IConfiguration configuracao, ClienteHttpProv
             : Webhooks.Bitbucket(alvo, conexao.SegredoWebhook, cabecalhos, conteudo);
     }
 
-    public Task<DadosPullRequestDTO> ObterAsync(AlvoRepositorio alvo, int idExterno, CancellationToken cancelamento)
+    public Task<DadosPullRequestDTO?> ObterAsync(
+        AlvoRepositorio alvo, int idExterno, CancellationToken cancelamento, bool incluirDiff = true)
     {
         if (idExterno <= 0)
         {
@@ -31,8 +43,8 @@ internal sealed class IntegracaoGit(IConfiguration configuracao, ClienteHttpProv
         }
         ConexaoRepositorio conexao = ObterConexao(alvo);
         return alvo.Plataforma == GitLab
-            ? new ApiGitLab(http, conexao).ObterAsync(idExterno, cancelamento)
-            : new ApiBitbucket(http, conexao).ObterAsync(idExterno, cancelamento);
+            ? new ApiGitLab(http, conexao).ObterAsync(idExterno, cancelamento, incluirDiff)
+            : new ApiBitbucket(http, conexao).ObterAsync(idExterno, cancelamento, incluirDiff);
     }
 
     public Task PublicarAsync(

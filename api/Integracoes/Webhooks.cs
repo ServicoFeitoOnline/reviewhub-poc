@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ReviewHub.DTOs;
 
 namespace ReviewHub.Integracoes;
 
@@ -10,7 +11,7 @@ internal static class Webhooks
     private const string PrefixoChaveAssinatura = "whsec_";
     private static readonly TimeSpan ToleranciaHorario = TimeSpan.FromMinutes(5);
 
-    public static int? GitLab(AlvoRepositorio alvo, string segredo,
+    public static EventoRepositorioDTO? GitLab(AlvoRepositorio alvo, string segredo,
         IReadOnlyDictionary<string, string> cabecalhos, byte[] conteudo)
     {
         bool valido = segredo.StartsWith(PrefixoChaveAssinatura, StringComparison.Ordinal)
@@ -29,15 +30,16 @@ internal static class Webhooks
         ValidarRepositorio(alvo, corpo.Campo("project").Texto("path_with_namespace"));
         JsonElement pr = corpo.Campo("object_attributes");
         if (corpo.Texto("object_kind") != "merge_request" ||
-            pr.Texto("action") is not ("open" or "reopen" or "update") ||
-            pr.Texto("state") != "opened")
+            pr.Texto("action") is not ("open" or "reopen" or "update" or "close" or "merge") ||
+            pr.Texto("state") is not ("opened" or "closed" or "merged"))
         {
             return null;
         }
-        return pr.NumeroPositivo("iid");
+        bool encerrado = pr.Texto("state") is "closed" or "merged";
+        return new EventoRepositorioDTO(pr.NumeroPositivo("iid"), encerrado, LerHorario(pr, "updated_at"));
     }
 
-    public static int? Bitbucket(AlvoRepositorio alvo, string segredo,
+    public static EventoRepositorioDTO? Bitbucket(AlvoRepositorio alvo, string segredo,
         IReadOnlyDictionary<string, string> cabecalhos, byte[] conteudo)
     {
         byte[] assinatura = HMACSHA256.HashData(Encoding.UTF8.GetBytes(segredo), conteudo);
@@ -46,7 +48,9 @@ internal static class Webhooks
         {
             throw new UnauthorizedAccessException();
         }
-        if (cabecalhos.GetValueOrDefault("X-Event-Key") is not ("pullrequest:created" or "pullrequest:updated"))
+        string evento = cabecalhos.GetValueOrDefault("X-Event-Key", "");
+        if (evento is not ("pullrequest:created" or "pullrequest:updated" or "pullrequest:reopened" or
+            "pullrequest:fulfilled" or "pullrequest:rejected"))
         {
             return null;
         }
@@ -54,7 +58,17 @@ internal static class Webhooks
         JsonElement corpo = JsonProvedor.Ler(conteudo);
         ValidarRepositorio(alvo, corpo.Campo("repository").Texto("full_name"));
         JsonElement pr = corpo.Campo("pullrequest");
-        return pr.Texto("state") == "OPEN" ? pr.NumeroPositivo("id") : null;
+        string estado = pr.Texto("state");
+        if (estado is not ("OPEN" or "MERGED" or "DECLINED" or "SUPERSEDED")) return null;
+        return new EventoRepositorioDTO(pr.NumeroPositivo("id"), estado != "OPEN", LerHorario(pr, "updated_on"));
+    }
+
+    private static DateTimeOffset? LerHorario(JsonElement pr, string campo)
+    {
+        if (!pr.TryGetProperty(campo, out JsonElement valor) || valor.ValueKind != JsonValueKind.String) return null;
+        string? texto = valor.GetString()?.Replace(" UTC", " +00:00", StringComparison.Ordinal);
+        return DateTimeOffset.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal,
+            out DateTimeOffset horario) ? horario : null;
     }
 
     private static void ValidarRepositorio(AlvoRepositorio alvo, string repositorio)

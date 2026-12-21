@@ -3,153 +3,186 @@
   {{ back().label }}
 </a>
 
-@if (detail(); as item) { @let review = item.review; @let project = item.project;
+@if (detail(); as item) {
+  @let review = item.review; @let project = item.project;
 
-<div class="detail-title">
-  <h1><span>#{{ review.id }}</span> {{ review.title }}</h1>
-  <span class="pill" [class]="review.state"><i></i>{{ states[review.state].label }}</span>
-</div>
-<div class="detail-meta">
-  <rh-icon name="git-branch" [size]="15" />
-  <span>{{ review.branch }}</span>
-  <rh-icon name="arrow-right" [size]="14" />
-  <span>{{ review.target }}</span>
-  @if (item.externalUrl) {
-  <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer" class="inline external">
-    Abrir @if (review.externalId) { #{{ review.externalId }} } no {{ project.platform }}
-    <rh-icon name="external-link" [size]="14" />
-  </a>
-  }
-</div>
-
-<div class="detail-layout">
-  <section class="review-main" aria-label="Detalhes do pull request">
-    <nav class="tabs" aria-label="Seção do pull request">
-      <a
-        routerLink="."
-        [queryParams]="{ aba: null }"
-        queryParamsHandling="merge"
-        [replaceUrl]="true"
-        [attr.aria-current]="!showHistory() ? 'page' : null"
-      >
-        <rh-icon name="list-checks" [size]="17" /> Revisão
-      </a>
-      <a
-        routerLink="."
-        [queryParams]="{ aba: 'historico' }"
-        queryParamsHandling="merge"
-        [replaceUrl]="true"
-        [attr.aria-current]="showHistory() ? 'page' : null"
-      >
-        <rh-icon name="history" [size]="17" /> Histórico
-      </a>
-    </nav>
-
-    @if (showHistory()) {
-    <section class="card tl">
-      <h3>Histórico do PR</h3>
-      @for (event of item.history; track $index) {
-      <div class="event">
-        @if (event.actor === 'system') {
-        <span class="avatar small">
-          <rh-icon [name]="eventIcons[event.kind]" [size]="16" />
-        </span>
-        } @else {
-        <span [class]="'avatar small a-' + event.actor">{{ initials(event.actorName) }}</span>
+  <div class="detail-title">
+    <h1>
+      <span>#{{ review.externalId ?? review.id }}</span> {{ review.title }}
+    </h1>
+    <span class="pill" [class]="review.closed ? 'closed' : review.state"><i></i>{{ item.status }}</span>
+  </div>
+  <div class="detail-meta">
+    <rh-icon name="git-branch" [size]="15" />
+    <span>{{ review.branch }}</span>
+    <rh-icon name="arrow-right" [size]="14" />
+    <span>{{ review.target }}</span>
+    @if (item.externalUrl) {
+      <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer" class="inline external">
+        Abrir
+        @if (review.externalId) {
+          #{{ review.externalId }}
         }
-        <div>
-          <b>{{ event.actorName }}</b>
-          <small><time [attr.datetime]="event.at">{{ event.at | date: 'dd/MM/yyyy, HH:mm' }}</time></small>
-          <p>{{ event.text }}</p>
-        </div>
-      </div>
-      } @empty {
-      <p>Nenhum evento registrado.</p>
-      }
-    </section>
-    } @else { @for (finding of item.checks; track finding.id) {
-    <app-review-finding
-      [finding]="finding"
-      [author]="review.authorName"
-      (decide)="command.set({ review, action: $event, finding })"
-    />
-    } @empty {
-    <div class="card empty">
-      <rh-icon name="clock-3" [size]="26" />
-      <h3>Aguardando as verificações</h3>
-      <p>Os resultados da CI e da IA aparecerão aqui.</p>
-    </div>
-    } }
-  </section>
+        no {{ project.platform }}
+        <rh-icon name="external-link" [size]="14" />
+      </a>
+    }
+  </div>
 
-  <aside class="detail-aside">
-    <section class="card summary">
-      <h3>Resumo do PR</h3>
-      <p>{{ item.guidance }}</p>
-      <div class="summary-row">
-        <span>Projeto</span>
-        <strong><rh-icon name="folder-code" [size]="16" />{{ project.name }}</strong>
-      </div>
-      <div class="summary-row">
-        <span>Solicitante</span>
-        <strong>
-          <span [class]="'avatar small a-' + review.authorId">{{ initials(review.authorName) }}</span>
-          {{ review.authorName }}
-        </strong>
-      </div>
-      <div class="summary-row">
-        <span>Plataforma</span>
-        <strong><app-platform-logo [platform]="project.platform" />{{ project.platform }}</strong>
-      </div>
-      <div class="summary-row">
-        <span>Pipeline</span>
-        <strong><rh-icon name="workflow" [size]="16" />{{ project.pipeline }}</strong>
-      </div>
-      <div class="summary-row">
-        <span>Tecnologia</span>
-        <strong><rh-icon name="code-xml" [size]="16" />{{ project.tech }}</strong>
-      </div>
-      <div class="summary-row">
-        <span>Commit</span>
-        <button
-          type="button"
-          class="inline commit"
-          (click)="copyCommit(review.sha)"
-          [title]="'Copiar ' + review.sha"
-          [attr.aria-label]="'Copiar commit ' + item.shortSha"
-        >
-          <code>{{ item.shortSha }}</code>
-          <rh-icon name="copy" [size]="14" />
-        </button>
-      </div>
-      <div class="summary-row">
-        <span>Atualização</span>
-        <strong
-          ><time [attr.datetime]="review.updated"
-            >{{ review.updated | date: 'dd/MM/yyyy, HH:mm' }}</time
-          ></strong
-        >
-      </div>
-      @for (action of review.actions; track action) {
-      <button
-        type="button"
-        class="btn wide"
-        [class]="actions[action].style"
-        (click)="command.set({ review, action })"
-      >
-        <rh-icon [name]="actions[action].icon" [size]="17" />
-        {{ actions[action].title }}
-      </button>
+  <div class="detail-layout">
+    <section class="review-main" aria-label="Detalhes do pull request">
+      @if (!review.closed) {
+        <nav class="tabs" aria-label="Seção do pull request">
+          <a
+            routerLink="."
+            [queryParams]="{ aba: null, decisoes: null }"
+            queryParamsHandling="merge"
+            [replaceUrl]="true"
+            [attr.aria-current]="!showHistory() ? 'page' : null"
+          >
+            <rh-icon name="list-checks" [size]="17" /> Revisão
+          </a>
+          <a
+            routerLink="."
+            [queryParams]="{ aba: 'historico' }"
+            queryParamsHandling="merge"
+            [replaceUrl]="true"
+            [attr.aria-current]="showHistory() ? 'page' : null"
+          >
+            <rh-icon name="history" [size]="17" /> Histórico
+          </a>
+        </nav>
+      }
+
+      @if (review.closed || showHistory()) {
+        <section class="card tl">
+          <div class="timeline-heading">
+            <h3>Histórico do PR</h3>
+            @if (item.decisionCount || decisionsOnly()) {
+              <a
+                class="inline"
+                routerLink="."
+                [queryParams]="{ decisoes: decisionsOnly() ? null : '1' }"
+                queryParamsHandling="merge"
+                [replaceUrl]="true"
+              >
+                <rh-icon name="list-filter" [size]="16" />
+                {{ decisionsOnly() ? 'Ver tudo' : 'Só decisões (' + item.decisionCount + ')' }}
+              </a>
+            }
+          </div>
+          @for (event of item.history; track $index) {
+            <div class="event">
+              @if (event.actor === 'system') {
+                <span class="avatar small">
+                  <rh-icon [name]="eventIcons[event.kind]" [size]="16" />
+                </span>
+              } @else {
+                <span [class]="'avatar small a-' + event.actor">{{ initials(event.actorName) }}</span>
+              }
+              <div>
+                <b>{{ event.actorName }}</b>
+                <small
+                  ><time [attr.datetime]="event.at">{{ event.at | date: 'dd/MM/yyyy, HH:mm' }}</time></small
+                >
+                @if (event.decision) {
+                  <span class="decision">{{ event.decision }}</span>
+                }
+                <p>{{ event.text }}</p>
+              </div>
+            </div>
+          } @empty {
+            <p>{{ decisionsOnly() ? 'Nenhuma decisão registrada.' : 'Nenhum evento registrado.' }}</p>
+          }
+        </section>
+      } @else {
+        @for (finding of item.checks; track finding.id) {
+          <app-review-finding
+            [finding]="finding"
+            [author]="review.authorName"
+            (decide)="command.set({ review, action: $event, finding })"
+          />
+        } @empty {
+          <div class="card empty">
+            <rh-icon name="clock-3" [size]="26" />
+            <h3>Aguardando as verificações</h3>
+            <p>Os resultados da CI e da IA aparecerão aqui.</p>
+          </div>
+        }
       }
     </section>
-  </aside>
-</div>
-@if (command(); as selected) {
-<app-review-decision [command]="selected" (dismiss)="command.set(null)" />
-} } @else {
-<section class="card empty" role="status">
-  <rh-icon name="inbox" [size]="32" />
-  <h3>Pull request indisponível</h3>
-  <p>Verifique o endereço e se você tem acesso ao projeto.</p>
-</section>
+
+    <aside class="detail-aside">
+      <section class="card summary">
+        <h3>Resumo do PR</h3>
+        <p>{{ item.guidance }}</p>
+        <div class="summary-row">
+          <span>Projeto</span>
+          <strong><rh-icon name="folder-code" [size]="16" />{{ project.name }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Solicitante</span>
+          <strong>
+            <span [class]="'avatar small a-' + review.authorId">{{ initials(review.authorName) }}</span>
+            {{ review.authorName }}
+          </strong>
+        </div>
+        <div class="summary-row">
+          <span>Plataforma</span>
+          <strong><app-platform-logo [platform]="project.platform" />{{ project.platform }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Pipeline</span>
+          <strong><rh-icon name="workflow" [size]="16" />{{ project.pipeline }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Tecnologia</span>
+          <strong><rh-icon name="code-xml" [size]="16" />{{ project.tech }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Commit</span>
+          <button
+            type="button"
+            class="inline commit"
+            (click)="copyCommit(review.sha)"
+            [title]="'Copiar ' + review.sha"
+            [attr.aria-label]="'Copiar commit ' + item.shortSha"
+          >
+            <code>{{ item.shortSha }}</code>
+            <rh-icon name="copy" [size]="14" />
+          </button>
+        </div>
+        <div class="summary-row">
+          <span>Atualização</span>
+          <strong
+            ><time [attr.datetime]="review.updated">{{
+              review.updated | date: 'dd/MM/yyyy, HH:mm'
+            }}</time></strong
+          >
+        </div>
+        @if (!review.closed) {
+          @for (action of review.actions; track action) {
+            <button
+              type="button"
+              class="btn wide"
+              [class]="actions[action].style"
+              (click)="command.set({ review, action })"
+            >
+              <rh-icon [name]="actions[action].icon" [size]="17" />
+              {{ actions[action].title }}
+            </button>
+          }
+        }
+      </section>
+    </aside>
+  </div>
+  @if (!review.closed && command(); as selected) {
+    <app-review-decision [command]="selected" (dismiss)="command.set(null)" />
+  }
+} @else {
+  <section class="card empty" role="status">
+    <rh-icon name="inbox" [size]="32" />
+    <h3>Pull request indisponível</h3>
+    <p>Verifique o endereço e se você tem acesso ao projeto.</p>
+  </section>
 }

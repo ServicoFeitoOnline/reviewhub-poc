@@ -133,10 +133,10 @@ public sealed class ServicoPainel(
         VerificacaoPainelDTO[] verificacoes = revisao.Verificacoes.Select(item => new VerificacaoPainelDTO(
             item.Id, item.Origem.ToString(), item.Nivel, item.Regra, item.Titulo, item.Detalhe,
             item.Arquivo, item.Linha, item.Sugestao, item.Resolucao, item.Motivo, item.Decisao,
-            Acoes(item.Id))).ToArray();
+            Acoes(item.Id), revisao.IdExterno is null ? VerificacoesLocais.Trecho(revisao, item) : item.Codigo)).ToArray();
 
-        EventoPainelDTO[] historico = revisao.Historico.Select(evento => new EventoPainelDTO(
-            evento.Em, evento.Autor, evento.Tipo, evento.Texto, evento.Acao,
+        EventoPainelDTO[] historico = revisao.Historico.Select((evento, indice) => new EventoPainelDTO(
+            evento.Em, evento.Autor, evento.Tipo, TextoDoEvento(revisao.Historico, indice), evento.Acao,
             NomeAutor: contasPorId.GetValueOrDefault(evento.Autor)?.Nome ?? "ReviewHub")).ToArray();
 
         return new RevisaoPainelDTO(
@@ -158,6 +158,30 @@ public sealed class ServicoPainel(
             Versao: registro.Versao,
             Acoes: Acoes(null),
             Verificacoes: verificacoes,
-            Historico: historico);
+            Historico: historico,
+            Encerrada: revisao.Encerrada);
+    }
+
+    // Versões anteriores chamavam toda aprovação de automática. Preserve o registro original.
+    private static string TextoDoEvento(IReadOnlyList<EventoRevisao> historico, int indice)
+    {
+        EventoRevisao evento = historico[indice];
+        const string prefixo = "PR aprovado automaticamente no commit ";
+        if (indice == 0 || evento.Tipo != TipoEvento.Aprovacao ||
+            !evento.Texto.StartsWith(prefixo, StringComparison.Ordinal))
+        {
+            return evento.Texto;
+        }
+
+        EventoRevisao anterior = historico[indice - 1];
+        if (anterior.Em != evento.Em) return evento.Texto;
+
+        string commit = evento.Texto[prefixo.Length..];
+        return anterior.Acao switch
+        {
+            AcaoRevisao.Aceitar => $"PR aprovado após exceção aceita no commit {commit}",
+            AcaoRevisao.Ignorar => $"PR aprovado após aviso ignorado no commit {commit}",
+            _ => evento.Texto
+        };
     }
 }

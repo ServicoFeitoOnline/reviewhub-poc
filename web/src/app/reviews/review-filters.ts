@@ -1,6 +1,6 @@
-import { computed, inject, Injectable, linkedSignal } from '@angular/core';
+import { Injectable } from '@angular/core';
 import type { Project, Review, ReviewState } from '../core/models';
-import { Workspace } from '../core/workspace';
+import { scopedFilters } from '../core/scoped-filters';
 
 export interface ReviewFilters {
   text: string;
@@ -10,6 +10,7 @@ export interface ReviewFilters {
   days: number;
   newestFirst: boolean;
   page: number;
+  showMore: boolean;
 }
 
 export const defaultFilters: ReviewFilters = {
@@ -20,16 +21,16 @@ export const defaultFilters: ReviewFilters = {
   days: 0,
   newestFirst: true,
   page: 1,
+  showMore: false,
 };
 
 // O usuário pode abrir um PR e voltar para a mesma página e busca.
 @Injectable({ providedIn: 'root' })
 export class ReviewListState {
-  private readonly workspace = inject(Workspace);
-  private readonly scope = computed(() => [this.workspace.user().id, this.workspace.projectId()].join('/'));
-
-  readonly reviews = linkedSignal({ source: this.scope, computation: () => defaultFilters });
-  readonly exceptions = linkedSignal({ source: this.scope, computation: () => defaultFilters });
+  readonly reviews = scopedFilters(defaultFilters);
+  readonly exceptions = scopedFilters(defaultFilters);
+  readonly closed = scopedFilters(defaultFilters);
+  readonly showClosed = scopedFilters(false);
 }
 
 function normalize(value: string): string {
@@ -57,10 +58,8 @@ export function filterReviews(
       if (filters.days && Date.parse(review.updated) < start.getTime()) return false;
       if (!query) return true;
 
-      const reference = review.externalId ? '#' + review.externalId : '';
       const terms = [
-        '#' + review.id,
-        reference,
+        '#' + (review.externalId ?? review.id),
         review.title,
         review.authorName,
         project?.name,

@@ -65,9 +65,10 @@ public sealed class ServicoSessao(
         if (!permissoes.EhAdministradorGlobal(Atual)) throw new AcessoNegadoException();
     }
 
-    public Task MarcarNotificacoesComoLidasAsync(CancellationToken token)
+    public Task MarcarNotificacoesComoLidasAsync(DateTimeOffset? ate, CancellationToken token)
     {
-        Atual.LeuAte = DateTimeOffset.UtcNow;
+        DateTimeOffset agora = DateTimeOffset.UtcNow;
+        Atual.LeuAte = ate.HasValue && ate.Value < agora ? ate.Value.ToUniversalTime() : agora;
         return contas.RegistrarLeituraAsync(Atual, token);
     }
 }

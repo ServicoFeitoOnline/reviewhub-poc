@@ -2,8 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace ReviewHub.Dominio;
 
-public sealed record AutorRevisao(string Id, string Nome, bool Administrador);
-
 // Os nomes JSON preservam a leitura das revisões já gravadas no PostgreSQL.
 public sealed record Revisao(
     int Id,
@@ -17,4 +15,14 @@ public sealed record Revisao(
     [property: JsonPropertyName("Checks")] List<Verificacao> Verificacoes,
     [property: JsonPropertyName("History")] List<EventoRevisao> Historico,
     [property: JsonPropertyName("ExternalId")] int? IdExterno = null,
-    string? Url = null);
+    string? Url = null)
+{
+    [JsonPropertyName("Closed")]
+    public bool Encerrada { get; init; }
+
+    [JsonPropertyName("LastClosedAt")]
+    public DateTimeOffset? UltimoEncerramento { get; init; }
+
+    [JsonPropertyName("InvalidatedRun")]
+    public long? ExecucaoInvalidada { get; init; }
+}

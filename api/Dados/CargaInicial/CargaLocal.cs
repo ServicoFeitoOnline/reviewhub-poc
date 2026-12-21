@@ -15,7 +15,7 @@ internal static class CargaLocal
         string regras = JsonSerializer.Serialize(CatalogoRegras.Definicoes.Select(regra => new
         {
             Code = regra.Codigo,
-            Description = regra.Descricao
+            Description = RegrasLocais.Descricao(regra)
         }));
         IEnumerable<Revisao> historico = RevisoesLocais.CargaInicial(DateTimeOffset.UtcNow);
         string revisoes = JsonSerializer.Serialize(historico.Select(revisao => new

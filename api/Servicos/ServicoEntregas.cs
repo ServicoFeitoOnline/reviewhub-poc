@@ -8,6 +8,7 @@ namespace ReviewHub.Servicos;
 
 public sealed class ServicoEntregas(
     IRepositorioEntregas entregas,
+    IRepositorioRevisoes revisoes,
     IRepositorioProjetos projetos,
     IServicoPermissoes permissoes,
     IServicoSincronizacao sincronizacao,
@@ -75,7 +76,7 @@ public sealed class ServicoEntregas(
         Entrega? entrega = await entregas.ObterAsync(id, token);
         if (entrega is null || entrega.Versao != versaoInicial) return;
 
-        entrega.Erro = erro is IntegracaoException or RegraNegocioException
+        entrega.Erro = erro is IntegracaoException or RegraNegocioException or FalhaAnaliseException
             ? erro.Message : "Falha na comunicação. Confira as configurações e tente novamente.";
         if (entrega.Tentativas < IntervalosDeReenvio.Length)
             entrega.AgendadaParaUtc = DateTime.UtcNow + IntervalosDeReenvio[entrega.Tentativas];
@@ -83,6 +84,21 @@ public sealed class ServicoEntregas(
             entrega.Estado = EstadoEntrega.Falhou;
 
         entrega.Tentativas++;
-        await entregas.AtualizarAsync(entrega, token);
+        RegistroRevisao? encaminhado = await EncaminharFalhaDeAnaliseAsync(entrega, erro, token);
+        ResultadoEntregaDTO resultado = new(entrega.Estado, encaminhado);
+        await entregas.SalvarResultadoAsync(entrega, resultado, token);
+    }
+
+    private async Task<RegistroRevisao?> EncaminharFalhaDeAnaliseAsync(
+        Entrega entrega, Exception erro, CancellationToken token)
+    {
+        if (erro is not FalhaAnaliseException || entrega.Estado != EstadoEntrega.Falhou ||
+            entrega.Tipo != TipoEntrega.Analise || entrega.RevisaoId is not int revisaoId)
+        {
+            return null;
+        }
+
+        RegistroRevisao? registro = await revisoes.ObterAsync(revisaoId, token);
+        return registro is null ? null : RevisaoManual.Encaminhar(registro, entrega, DateTimeOffset.UtcNow);
     }
 }

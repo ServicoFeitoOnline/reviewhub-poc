@@ -70,7 +70,14 @@ public sealed class ServicoProjetos(
             throw new RegraNegocioException("Compilação e testes são verificações obrigatórias.");
 
         if (CatalogoRegras.Obter(codigo).Origem == OrigemVerificacao.IA)
+        {
             regra.Descricao = Validacao.Obrigatorio(dados.Descricao, "a instrução", Validacao.LimiteRegra);
+            if (dados.Ativa && CatalogoRegras.ExigeConfiguracao(codigo) &&
+                regra.Descricao == CatalogoRegras.Obter(codigo).Descricao)
+            {
+                throw new RegraNegocioException("Escreva a instrução do projeto antes de ativar a regra.");
+            }
+        }
 
         regra.Ativa = dados.Ativa;
         if (!projeto.Regras.Any(item => item.Ativa && CatalogoRegras.Obter(item.Codigo).Origem == OrigemVerificacao.IA))

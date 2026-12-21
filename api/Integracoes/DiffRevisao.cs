@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ReviewHub.Integracoes;
 
-internal sealed record LocalCodigo(string Caminho, int Linha);
+internal sealed record LocalCodigo(string Caminho, int Linha, string Codigo);
 
 /// <summary>
 /// O modelo recebe identificadores de linhas adicionadas. Arquivo e linha
@@ -13,6 +13,7 @@ internal sealed record LocalCodigo(string Caminho, int Linha);
 internal sealed class DiffRevisao
 {
     private const int LimiteBytes = 64 * 1024;
+    private const int LimiteTrecho = 240;
     internal const int LimiteArquivos = 100;
     private const string CabecalhoArquivoNovo = "+++ b/";
     private const string DiffInvalido = "O diff está incompleto ou contém um formato não suportado.";
@@ -128,7 +129,9 @@ internal sealed class DiffRevisao
         if (linha.StartsWith('+'))
         {
             if (caminho is null || linhasNovasRestantes == 0) throw new IntegracaoException(DiffInvalido);
-            locais.Add(new LocalCodigo(caminho, proximaLinha));
+            string codigo = linha[1..].TrimEnd();
+            if (codigo.Length > LimiteTrecho) codigo = codigo[..LimiteTrecho] + "…";
+            locais.Add(new LocalCodigo(caminho, proximaLinha, codigo));
             diffAnotado.Append("[A").Append(locais.Count).Append("] ");
         }
         else if (!linha.StartsWith('-') && !linha.StartsWith(' '))

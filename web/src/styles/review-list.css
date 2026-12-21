@@ -24,6 +24,11 @@
   --bgc: #f2eef4;
   --dark: #695774;
 }
+.closed {
+  --accent: #787382;
+  --bgc: #efedf1;
+  --dark: #57515e;
+}
 .total {
   --accent: var(--brand);
   --bgc: var(--pale);

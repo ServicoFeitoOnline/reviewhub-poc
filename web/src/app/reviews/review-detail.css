@@ -48,6 +48,32 @@ app-platform-logo {
 .commit:hover code {
   text-decoration: underline;
 }
+.timeline-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.timeline-heading a {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--brand);
+}
+.timeline-heading a:hover {
+  text-decoration: underline;
+}
+.decision {
+  display: block;
+  width: fit-content;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--brand);
+  background: var(--pale);
+  margin: 8px 0 6px;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
 .event p {
   white-space: pre-line;
 }

@@ -9,4 +9,5 @@ public sealed record DadosPullRequestDTO(
     string ChaveAutor,
     string Url,
     string Diff,
-    IReadOnlyList<string>? TestesRelacionados = null);
+    IReadOnlyList<string>? TestesRelacionados = null,
+    string? ErroDiff = null);

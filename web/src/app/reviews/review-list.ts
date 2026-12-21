@@ -17,7 +17,7 @@ import { Icon } from '../shared/icon';
 import { NewReview } from './new-review';
 import { PlatformLogo } from './platform-logo';
 import { defaultFilters, filterReviews, ReviewFilters, ReviewListState } from './review-filters';
-import { initials, states } from './review-labels';
+import { aiStatus, awaitsManualReview, initials, reviewStatus, states } from './review-labels';
 import { ReviewPagination } from './review-pagination';
 import { ReviewSummary } from './review-summary';
 
@@ -48,8 +48,16 @@ export class ReviewList {
   private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');
 
   protected readonly exceptions = inject(ActivatedRoute).snapshot.data['exceptions'] === true;
-  protected readonly filters = this.exceptions ? this.lists.exceptions : this.lists.reviews;
+  protected readonly closed = computed(() => !this.exceptions && this.lists.showClosed.current());
+  private readonly saved = computed(() => {
+    if (this.exceptions) return this.lists.exceptions;
+    return this.closed() ? this.lists.closed : this.lists.reviews;
+  });
+  protected readonly filters = computed(() => this.saved().current());
   protected readonly states = states;
+  protected readonly reviewStatus = reviewStatus;
+  protected readonly aiStatus = aiStatus;
+  protected readonly awaitsManualReview = awaitsManualReview;
   protected readonly stateOptions = Object.entries(states);
   protected readonly initials = initials;
   protected readonly pageSize = 7;
@@ -61,7 +69,6 @@ export class ReviewList {
   protected readonly now = toSignal(interval(MINUTE_MS).pipe(map(() => new Date())), {
     initialValue: new Date(),
   });
-  protected readonly showMore = signal(false);
   protected readonly creating = signal(false);
 
   protected readonly projects = computed(
@@ -79,12 +86,19 @@ export class ReviewList {
     ...new Set(this.scope().map((project) => project.pipeline)),
   ]);
   protected readonly canCreate = computed(
-    () => !this.exceptions && this.workspace.canCreate() && this.scope().some((project) => project.local),
+    () =>
+      !this.exceptions &&
+      !this.closed() &&
+      this.workspace.canCreate() &&
+      this.scope().some((project) => project.local),
   );
 
-  protected readonly reviews = computed(() =>
-    this.workspace.reviews().filter((review) => !this.exceptions || review.hasRequest),
-  );
+  protected readonly activeReviews = this.workspace.activeReviews;
+  protected readonly closedReviews = this.workspace.closedReviews;
+  protected readonly reviews = computed(() => {
+    if (this.exceptions) return this.activeReviews().filter((review) => review.hasRequest);
+    return this.closed() ? this.closedReviews() : this.activeReviews();
+  });
   protected readonly advancedCount = computed(() => {
     const { platform, pipeline, days } = this.filters();
     return [platform, pipeline, days].filter(Boolean).length;
@@ -101,12 +115,20 @@ export class ReviewList {
     return this.filtered().slice(start, start + this.pageSize);
   });
 
+  protected selectClosed(closed: boolean): void {
+    this.lists.showClosed.set(closed);
+  }
+
+  protected toggleFilters(): void {
+    this.saved().set({ ...this.filters(), showMore: !this.filters().showMore });
+  }
+
   protected changeFilters(changes: Partial<ReviewFilters>): void {
-    this.filters.update((current) => ({ ...current, page: 1, ...changes }));
+    this.saved().set({ ...this.filters(), page: 1, ...changes });
   }
 
   protected clearFilters(): void {
-    this.filters.set(defaultFilters);
+    this.saved().set(defaultFilters);
   }
 
   protected focusSearch(event: KeyboardEvent): void {

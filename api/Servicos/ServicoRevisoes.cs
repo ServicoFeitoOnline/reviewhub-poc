@@ -72,15 +72,21 @@ public sealed class ServicoRevisoes(
 
     private static Entrega RegistrarAvisoIgnorado(Projeto projeto, Revisao revisao, Verificacao aviso, Conta usuario)
     {
-        string assunto = $"{usuario.Nome} ignorou o aviso {aviso.Regra} no PR #{revisao.Id}.";
+        int numero = revisao.IdExterno ?? revisao.Id;
+        string assunto = $"{usuario.Nome} ignorou o aviso {aviso.Regra} no PR #{numero}.";
         string mensagem = $"{projeto.Nome} · {revisao.Titulo}\n{assunto}\nCommit {revisao.Sha}\n{aviso.Titulo}\n" +
             $"{aviso.Motivo ?? "Sem motivo informado."}\n{revisao.Url}";
         revisao.Historico.Add(new EventoRevisao(revisao.AtualizadoEm, FluxoRevisao.AutorSistema,
             $"E-mail ao líder técnico registrado. {assunto}", TipoEvento.Email));
         return new Entrega
         {
-            Tipo = TipoEntrega.Email, ProjetoId = projeto.Id, RevisaoId = revisao.Id, Sha = revisao.Sha,
-            Destinatario = projeto.EmailResponsavel, Mensagem = mensagem,
+            Tipo = TipoEntrega.Email,
+            ProjetoId = projeto.Id,
+            RevisaoId = revisao.Id,
+            IdExterno = revisao.IdExterno,
+            Sha = revisao.Sha,
+            Destinatario = projeto.EmailResponsavel,
+            Mensagem = mensagem,
             Estado = projeto.Local ? EstadoEntrega.Local : EstadoEntrega.Aguardando
         };
     }

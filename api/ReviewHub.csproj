@@ -12,6 +12,7 @@
     <PackageReference Include="MailKit" Version="5.1.1" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="ReviewHub.Tests" />
     <EmbeddedResource Include="Dados/Migracoes/*.sql" LogicalName="ReviewHub.Dados.Migracoes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Dados/CargaInicial/local.sql" LogicalName="ReviewHub.Dados.CargaInicial.local.sql" />
   </ItemGroup>

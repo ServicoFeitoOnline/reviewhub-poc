@@ -59,7 +59,8 @@ internal static class ResultadosRevisao
             if (verificacao.Linha is not null) localizacao += $":{verificacao.Linha}";
             string regra = verificacao.Origem.ToString() == verificacao.Regra ? "" : $" · {verificacao.Regra}";
             string texto = $"{verificacao.Origem}{regra} · {verificacao.Titulo}{localizacao} ({atual.Sha}).";
-            atual.Historico.Add(new EventoRevisao(atual.AtualizadoEm, FluxoRevisao.AutorSistema, texto, TipoEvento.Revisao));
+            TipoEvento tipo = RevisaoManual.AguardandoDecisao(verificacao) ? TipoEvento.Excecao : TipoEvento.Revisao;
+            atual.Historico.Add(new EventoRevisao(atual.AtualizadoEm, FluxoRevisao.AutorSistema, texto, tipo));
         }
         RegistrarAprovacao(atual, anterior);
     }
@@ -69,7 +70,12 @@ internal static class ResultadosRevisao
         if (SituacaoRevisao.Calcular(atual).Estado != EstadoRevisao.Aprovado) return;
         if (anterior is not null && SituacaoRevisao.Calcular(anterior).Estado == EstadoRevisao.Aprovado) return;
 
-        string texto = $"PR aprovado automaticamente no commit {atual.Sha}.";
+        List<string> motivos = [];
+        if (atual.Verificacoes.Any(item => item.Resolucao == Resolucao.Manual)) motivos.Add("revisão humana");
+        if (atual.Verificacoes.Any(item => item.Resolucao == Resolucao.Aceita)) motivos.Add("exceção aceita");
+        if (atual.Verificacoes.Any(item => item.Resolucao == Resolucao.Ignorada)) motivos.Add("aviso ignorado");
+        string descricao = motivos.Count == 0 ? "automaticamente" : "após " + string.Join(" e ", motivos);
+        string texto = $"PR aprovado {descricao} no commit {atual.Sha}.";
         atual.Historico.Add(new EventoRevisao(atual.AtualizadoEm, FluxoRevisao.AutorSistema, texto, TipoEvento.Aprovacao));
     }
 }

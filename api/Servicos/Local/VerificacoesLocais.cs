@@ -6,6 +6,26 @@ internal static class VerificacoesLocais
 {
     internal const string AnaliseInterrompida = "IA";
 
+    internal static string? Trecho(Revisao revisao, Verificacao item) => item.Regra switch
+    {
+        CodigosRegra.Arquitetura when revisao.Branch == "feat/consulta-desconto" => "return pedido.Desconto;",
+        CodigosRegra.Arquitetura => "desconto = total > 500 ? total / 10 : 0;",
+        CodigosRegra.TesteAusente => "return total > 500 ? total - total / 10 : total;",
+        CodigosRegra.Teste => revisao.ProjetoId switch
+        {
+            "api" => "Assert.Equal(500m, CalcularTotal(500m));",
+            "pedidos" => "assertEquals(500, calcularTotal(500));",
+            _ => "expect(calcularTotal(500)).toBe(500);"
+        },
+        CodigosRegra.Negocio => "percentualDesconto = 15;",
+        CodigosRegra.Formatacao => "  return total;",
+        CodigosRegra.Dependencia => "PlanilhaLegacy",
+        CodigosRegra.Regressao => "total = preco * quantidade;",
+        CodigosRegra.Clareza => "f = calcularFrete(endereco);",
+        CodigosRegra.Duplicacao => "if (!validarCpf(cpf)) return false;",
+        _ => null
+    };
+
     private sealed record ArquivosProjeto(
         string Entrada, string Logica, string Testes, string Manifesto, string Camada, string Destino);
 
@@ -63,6 +83,8 @@ internal static class VerificacoesLocais
             "Percentual de desconto divergente",
             "A documentação da campanha prevê 10% de desconto, mas o código passou a aplicar 15%.",
             arquivos.Logica, 32, "Confirme se a campanha mudou. Se mudou, atualize a documentação e os testes."),
+
+        RevisaoManual.Identificador => RevisaoManual.CriarPendencia(),
 
         AnaliseInterrompida => new("offline", OrigemVerificacao.IA, EstadoRevisao.Pendente, regra, "Revisão interrompida",
             "O serviço de IA não respondeu. A aprovação depende da conclusão desta análise.",

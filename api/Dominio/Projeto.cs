@@ -13,14 +13,3 @@ public sealed class Projeto
     public Guid Versao { get; set; } = Guid.NewGuid();
     public List<RegraProjeto> Regras { get; init; } = [];
 }
-
-public sealed class RegraProjeto
-{
-    public required string ProjetoId { get; init; }
-    public required string Codigo { get; init; }
-    public required string Descricao { get; set; }
-    public bool Ativa { get; set; } = true;
-}
-
-public sealed record DefinicaoRegra(
-    string Codigo, string Titulo, OrigemVerificacao Origem, bool Bloqueante, string Descricao);

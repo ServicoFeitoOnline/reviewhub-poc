@@ -35,14 +35,14 @@ A URL de destino para o projeto deste exemplo é `https://reviewhub.example.org/
 
 ### GitLab
 
-- Configure eventos de merge request. O servidor aceita as ações `open`, `reopen` e `update` com estado `opened`.
+- Configure eventos de merge request. O servidor processa `open`, `reopen`, `update`, `close` e `merge`. Habilite os eventos de encerramento para retirar o PR das pendências.
 - Prefira um [token de assinatura](https://docs.gitlab.com/user/project/integrations/webhooks/) com prefixo `whsec_`. O servidor valida `webhook-id`, `webhook-timestamp` e `webhook-signature` com tolerância de cinco minutos. Sincronize o relógio do host.
 - Para instalações antigas, configure o mesmo segredo convencional no provedor e em `WebhookSecret`. O servidor confere `X-Gitlab-Token`. Use um segredo sem o prefixo reservado para assinaturas.
 - A conta técnica usa [PRIVATE-TOKEN](https://docs.gitlab.com/api/rest/authentication/) na API v4. Valide leitura do [merge request e suas versões de diff](https://docs.gitlab.com/api/merge_requests/) e [publicação de status](https://docs.gitlab.com/api/commits/).
 
 ### Bitbucket Cloud
 
-- Selecione os [eventos](https://support.atlassian.com/bitbucket-cloud/docs/event-payloads/) `pullrequest:created` e `pullrequest:updated`. Configure o [segredo do webhook](https://support.atlassian.com/bitbucket-cloud/docs/manage-webhooks/) para validar `X-Hub-Signature` com HMAC-SHA256.
+- Selecione os [eventos](https://support.atlassian.com/bitbucket-cloud/docs/event-payloads/) `pullrequest:created`, `pullrequest:updated`, `pullrequest:fulfilled` e `pullrequest:rejected`. O adaptador também reconhece `pullrequest:reopened` quando informado. Configure o [segredo do webhook](https://support.atlassian.com/bitbucket-cloud/docs/manage-webhooks/) para validar `X-Hub-Signature` com HMAC-SHA256.
 - Deixe `BaseUrl` sem definição. O adaptador usa a API Cloud em `https://api.bitbucket.org/2.0`. Confira o [tipo de token](https://support.atlassian.com/bitbucket-cloud/docs/using-api-tokens/) da conta técnica.
 - Valide a leitura de [pull requests](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pullrequests/) e da [comparação de commits](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-commits/). O status usa a chave `REVIEWHUB` e a branch de origem em `refname` para [associação ao PR](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-commit-statuses/).
 
@@ -58,6 +58,7 @@ X-ReviewHub-Key: <chave-da-ci-do-projeto>
 
 {
   "externalId": 42,
+  "target": "main",
   "sha": "0123456789abcdef0123456789abcdef01234567",
   "run": 107,
   "relatedTests": ["PedidoTests.CompraDe500_NaoAplicaDesconto"],
@@ -79,6 +80,7 @@ X-ReviewHub-Key: <chave-da-ci-do-projeto>
 
 - `externalId` é o IID do merge request no projeto GitLab ou o ID do pull request no Bitbucket. Não use o ID interno do ReviewHub.
 - `sha` deve representar o commit de origem do PR, com 40 ou 64 caracteres hexadecimais. Se a pipeline testar um merge temporário, informe o SHA original de origem.
+- `target` é o nome da branch de destino. Envie em todas as execuções. Após reabrir o PR ou mudar o destino no mesmo SHA, o campo é obrigatório e a execução precisa superar a anterior. Uma nova revisão descarta as decisões antigas, inclusive exceções. Enquanto não houver resultado do destino atual, a pipeline deve aguardar.
 - `run` é um inteiro positivo e crescente por projeto, PR e SHA. Uma nova tentativa com outro resultado precisa de um número maior.
 - `relatedTests` é opcional. Informe até 100 nomes de testes relevantes que já existem no projeto, cada um com até 180 caracteres. Não envie conteúdos de arquivos nem dados sensíveis. O ReviewHub guarda os nomes no banco e os inclui na consulta à IA. Uma nova execução com o mesmo SHA e um conjunto diferente de nomes exige outra análise.
 - `results` exige uma entrada por regra de CI ativa. Use `BUILD-01` para compilação, `TEST-01` para testes, `DEP-01` para dependências e `EST-01` para formatação. Compilação e testes são obrigatórios. Envie `passed` como booleano. Em falhas, inclua `detail`. Os campos `file`, `line` positiva e `suggestion` são opcionais.
@@ -133,9 +135,15 @@ No Bitbucket Cloud, configure os [merge checks de builds](https://support.atlass
 
 **Se a plataforma permitir merge quando falta o status do ReviewHub, mantenha a aprovação humana e configure uma verificação obrigatória na pipeline antes de liberar o piloto.**
 
+## Diagnóstico e decisões manuais
+
+Em **Projetos e integrações**, use **Testar conexões** em um projeto integrado. Um administrador pode verificar a leitura do repositório, o acesso ao modelo da OpenAI e a conexão SMTP. O teste não gera uma revisão nem envia e-mail. O diagnóstico da CI confirma a presença da chave. Use a execução de homologação para conferir a comunicação real.
+
+Se o revisor não concluir a análise, inclusive em um PR só com remoções, a fila faz as três novas tentativas. Após a última falha de análise, o PR fica disponível em **Exceções** para revisão humana. Um administrador do projeto diferente do autor deve conferir as alterações no provedor e justificar a conclusão. Essa ação substitui somente a análise da IA. A CI continua obrigatória. Falhas de acesso ao repositório, de identificação do autor ou de recebimento da pipeline precisam de correção na origem.
+
 ## Limites e tratamento de falhas
 
 - O adaptador analisa diffs de texto em UTF-8 com até 64 KiB e 100 arquivos. Diffs incompletos, binários, sem linhas adicionadas ou fora do formato suportado interrompem a revisão. Se a consulta ao repositório falhar antes da importação, o PR pode ainda não aparecer na lista.
-- A OpenAI recebe o título, as regras ativas de IA, a relação de testes e o diff anotado. O servidor não persiste o diff bruto. O parâmetro `store=false` não substitui os [controles de retenção do provedor](https://developers.openai.com/api/docs/guides/your-data). Valide esses controles com a empresa antes de usar código real.
+- A OpenAI recebe o título, as regras ativas de IA, a relação de testes e o diff anotado. O servidor salva no máximo 240 caracteres da linha adicionada associada a cada achado para exibi-la no detalhe do PR. O diff completo não é armazenado. O parâmetro `store=false` não substitui os [controles de retenção do provedor](https://developers.openai.com/api/docs/guides/your-data). Valide esses controles com a empresa antes de usar código real.
 - A verificação considera o diff e os nomes de testes enviados pela CI. O código fora do PR não é indexado. A IA só pode bloquear pela regra `ARQ-01`, com referência válida a uma linha adicionada. Falta de teste gera aviso.
 - Uma recusa, uma resposta incompleta ou uma referência inexistente não libera o commit. A fila tenta novamente após 15 segundos, 1 minuto e 5 minutos. Depois de corrigir a configuração, um administrador do projeto pode repetir a tarefa que falhou.

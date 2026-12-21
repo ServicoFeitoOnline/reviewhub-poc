@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Project, DeliveryJob, Connections } from '../core/models';
+import { Project, DeliveryJob } from '../core/models';
 import { Workspace, errorMessage } from '../core/workspace';
 import { Icon } from '../shared/icon';
 import { PlatformLogo } from '../reviews/platform-logo';
 import { ProjectEditor } from './project-editor';
+import { ProjectConnections } from './project-connections';
 
 const jobNames: Record<DeliveryJob['kind'], string> = {
   status: 'Publicação de status',
@@ -24,7 +25,7 @@ const statusNames: Record<DeliveryJob['state'], string> = {
 
 @Component({
   selector: 'rh-projects',
-  imports: [DatePipe, RouterLink, Icon, PlatformLogo, ProjectEditor],
+  imports: [DatePipe, RouterLink, Icon, PlatformLogo, ProjectEditor, ProjectConnections],
   templateUrl: './projects.html',
   styleUrl: './projects.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,17 +39,19 @@ export class ProjectsPage {
   protected readonly projects = computed(() =>
     this.store.projects().filter((p) => !this.store.projectId() || p.id === this.store.projectId()),
   );
-  protected readonly jobs = computed(() =>
-    this.store.jobs().filter((job) => !this.store.projectId() || job.projectId === this.store.projectId()),
-  );
+  protected readonly jobs = computed(() => {
+    const scope = this.store.projectId();
+    const externalIds = new Map(this.store.allReviews().map((review) => [review.id, review.externalId]));
+    return this.store
+      .jobs()
+      .filter((job) => !scope || job.projectId === scope)
+      .map((job) => {
+        const externalId = job.reviewId === null ? null : externalIds.get(job.reviewId);
+        return { ...job, prNumber: job.externalId ?? externalId ?? job.reviewId };
+      });
+  });
   protected readonly projectNames = computed(() => new Map(this.projects().map((p) => [p.id, p.name])));
   protected readonly retrying = signal<number | null>(null);
-  protected readonly connections: { key: keyof Connections; title: string }[] = [
-    { key: 'repository', title: 'Repositório' },
-    { key: 'pipeline', title: 'CI' },
-    { key: 'ai', title: 'OpenAI' },
-    { key: 'email', title: 'E-mail' },
-  ];
 
   protected async retry(id: number): Promise<void> {
     this.retrying.set(id);

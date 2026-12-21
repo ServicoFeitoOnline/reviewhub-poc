@@ -16,8 +16,6 @@
 .details span,
 .links,
 a,
-.connections,
-.connections span,
 .job {
   display: flex;
   align-items: center;
@@ -40,7 +38,6 @@ details small {
   margin-top: 5px;
 }
 .details,
-.connections,
 .links {
   flex-wrap: wrap;
   font-size: 12px;
@@ -63,12 +60,6 @@ a {
 }
 a:hover {
   text-decoration: underline;
-}
-.connections {
-  color: #9e610e;
-}
-.ready {
-  color: #087351;
 }
 details {
   margin: 18px 0;

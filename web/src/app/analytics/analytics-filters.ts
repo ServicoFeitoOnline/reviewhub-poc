@@ -1,5 +1,5 @@
-import { Injectable, computed, inject, linkedSignal } from '@angular/core';
-import { Workspace } from '../core/workspace';
+import { Injectable } from '@angular/core';
+import { scopedFilters } from '../core/scoped-filters';
 
 export const periods = [
   { days: 0, label: 'Todo o período' },
@@ -21,12 +21,8 @@ export const historyPageSize = 20;
 export const historyDefaults = { query: '', kind: '', days: 0, limit: historyPageSize };
 export const metricsDefaults = { platform: '', pipeline: '', days: 0, expandedProject: '' };
 
-// Preserva a consulta durante a leitura de um PR. Trocar conta ou projeto inicia outra consulta.
 @Injectable({ providedIn: 'root' })
 export class AnalyticsFilters {
-  private readonly workspace = inject(Workspace);
-  private readonly scope = computed(() => [this.workspace.user().id, this.workspace.projectId()].join('/'));
-
-  readonly history = linkedSignal({ source: this.scope, computation: () => historyDefaults });
-  readonly metrics = linkedSignal({ source: this.scope, computation: () => metricsDefaults });
+  readonly history = scopedFilters(historyDefaults);
+  readonly metrics = scopedFilters(metricsDefaults);
 }

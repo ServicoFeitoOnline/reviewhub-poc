@@ -17,25 +17,42 @@ public sealed class ServicoEmail(IConfiguration configuracao) : IServicoEmail
         !string.IsNullOrWhiteSpace(configuracao["Smtp:From"]) &&
         (string.IsNullOrEmpty(configuracao["Smtp:Username"]) || !string.IsNullOrEmpty(configuracao["Smtp:Password"]));
 
+    public async Task TestarConexaoAsync(CancellationToken token)
+    {
+        ValidarRemetente();
+        using SmtpClient cliente = new();
+        await ConectarAsync(cliente, token);
+        await cliente.DisconnectAsync(true, token);
+    }
+
     public async Task<EstadoEntrega> EnviarAsync(Entrega entrega, CancellationToken token)
     {
-        if (!Configurado) throw new IntegracaoException("Configure o servidor SMTP e o remetente.");
-
         using MimeMessage mensagem = new();
-        mensagem.From.Add(MailboxAddress.Parse(configuracao["Smtp:From"]!));
+        mensagem.From.Add(ValidarRemetente());
         mensagem.To.Add(MailboxAddress.Parse(entrega.Destinatario!));
-        mensagem.Subject = $"ReviewHub · Aviso ignorado no PR #{entrega.RevisaoId}";
+        mensagem.Subject = $"ReviewHub · Aviso ignorado no PR #{entrega.IdExterno ?? entrega.RevisaoId}";
         mensagem.MessageId = $"reviewhub-{entrega.Id}-{entrega.Sha}@{mensagem.From.Mailboxes.First().Domain}";
         mensagem.Body = new TextPart("plain") { Text = entrega.Mensagem ?? throw new InvalidOperationException() };
 
         using SmtpClient cliente = new();
+        await ConectarAsync(cliente, token);
+        await cliente.SendAsync(new SendRequest(mensagem), token);
+        return EstadoEntrega.Concluida;
+    }
+
+    private MailboxAddress ValidarRemetente()
+    {
+        if (!Configurado) throw new IntegracaoException("Configure o servidor SMTP e o remetente.");
+        return MailboxAddress.Parse(configuracao["Smtp:From"]!);
+    }
+
+    private async Task ConectarAsync(SmtpClient cliente, CancellationToken token)
+    {
         int porta = configuracao.GetValue("Smtp:Port", PortaPadrao);
         SecureSocketOptions seguranca = porta == PortaTlsImplicito
             ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
         await cliente.ConnectAsync(configuracao["Smtp:Host"]!, porta, seguranca, token);
         if (!string.IsNullOrWhiteSpace(configuracao["Smtp:Username"]))
             await cliente.AuthenticateAsync(configuracao["Smtp:Username"]!, configuracao["Smtp:Password"]!, token);
-        await cliente.SendAsync(new SendRequest(mensagem), token);
-        return EstadoEntrega.Concluida;
     }
 }

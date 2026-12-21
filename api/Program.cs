@@ -51,6 +51,7 @@ servicos.AddScoped<IServicoPermissoes, ServicoPermissoes>();
 servicos.AddScoped<IServicoSessao, ServicoSessao>();
 servicos.AddScoped<IServicoContas, ServicoContas>();
 servicos.AddScoped<IServicoProjetos, ServicoProjetos>();
+servicos.AddScoped<IServicoConexoes, ServicoConexoes>();
 servicos.AddScoped<IServicoRevisoes, ServicoRevisoes>();
 servicos.AddScoped<IServicoPainel, ServicoPainel>();
 servicos.AddScoped<IServicoPipeline, ServicoPipeline>();

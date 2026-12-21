@@ -7,7 +7,7 @@ namespace ReviewHub.Integracoes;
 
 internal sealed class RevisorOpenAI(IConfiguration configuracao, ClienteHttpProvedor http) : IRevisorCodigo
 {
-    private const string UrlRespostas = "https://api.openai.com/v1/responses";
+    private const string UrlApi = "https://api.openai.com/v1";
     private const int MaximoTokensSaida = 8192;
     private const string Instrucoes = """
         Revise a alteração inteira do pull request. Escreva em português do Brasil.
@@ -30,6 +30,18 @@ internal sealed class RevisorOpenAI(IConfiguration configuracao, ClienteHttpProv
     private string? Modelo => configuracao["OpenAI:Model"];
     public bool Configurado => ClienteHttpProvedor.TokenValido(ChaveApi) && !string.IsNullOrWhiteSpace(Modelo);
 
+    public async Task TestarConexaoAsync(CancellationToken token)
+    {
+        if (!Configurado) throw new IntegracaoException("Configure a chave e o modelo da OpenAI.");
+
+        string modelo = Modelo!;
+        HttpRequestMessage requisicao = new(HttpMethod.Get, $"{UrlApi}/models/{Uri.EscapeDataString(modelo)}");
+        requisicao.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ChaveApi);
+        JsonElement resposta = await http.LerJsonAsync(requisicao, token);
+        if (resposta.Texto("id") != modelo)
+            throw new IntegracaoException("A consulta não confirmou o modelo configurado.");
+    }
+
     public async Task<List<OcorrenciaRevisaoDTO>> RevisarAsync(
         DadosPullRequestDTO pr,
         IReadOnlyList<InstrucaoRevisaoDTO> regras,
@@ -45,7 +57,7 @@ internal sealed class RevisorOpenAI(IConfiguration configuracao, ClienteHttpProv
         }
 
         DiffRevisao alteracoes = new(pr.Diff);
-        HttpRequestMessage requisicao = new(HttpMethod.Post, UrlRespostas);
+        HttpRequestMessage requisicao = new(HttpMethod.Post, $"{UrlApi}/responses");
         requisicao.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ChaveApi);
         requisicao.Content = JsonContent.Create(new
         {

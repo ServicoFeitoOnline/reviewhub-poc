@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { ReviewEvent } from '../core/models';
 import { Workspace } from '../core/workspace';
-import { initials } from '../reviews/review-labels';
+import { decisionLabel, initials } from '../reviews/review-labels';
 import { Icon } from '../shared/icon';
 import {
   AnalyticsFilters,
@@ -39,7 +39,8 @@ function normalize(text: string): string {
 })
 export class HistoryPage {
   private readonly workspace = inject(Workspace);
-  protected readonly filters = inject(AnalyticsFilters).history;
+  private readonly saved = inject(AnalyticsFilters).history;
+  protected readonly filters = this.saved.current;
   protected readonly categories = Object.entries(events);
   protected readonly periods = periods;
   protected readonly initials = initials;
@@ -50,14 +51,15 @@ export class HistoryPage {
       .reviews()
       .flatMap((review) => {
         const project = projects.get(review.projectId) ?? review.projectId;
-        const external = review.externalId ? '#' + review.externalId : '';
-        const keywords = [review.title, '#' + review.id, external, project, review.authorName, review.branch];
+        const reference = '#' + (review.externalId ?? review.id);
+        const keywords = [review.title, reference, project, review.authorName, review.branch, review.sha];
         return review.history.map((event, index) => ({
           id: review.id + '-' + index,
           index,
           review,
           project,
           event,
+          decision: decisionLabel(event.action),
           icon: events[event.kind].icon,
           time: Date.parse(event.at),
           terms: normalize([...keywords, event.actorName, event.text].join(' ')),
@@ -70,9 +72,11 @@ export class HistoryPage {
     const { query, days, kind } = this.filters();
     const text = normalize(query.trim());
     const start = periodStart(days);
-    return this.entries().filter(
-      (row) => row.time >= start && (!kind || kind === row.event.kind) && (!text || row.terms.includes(text)),
-    );
+    return this.entries().filter((row) => {
+      if (row.time < start || (text && !row.terms.includes(text))) return false;
+      if (kind === 'decision') return Boolean(row.decision);
+      return !kind || kind === row.event.kind;
+    });
   });
   protected readonly rows = computed(() => this.matches().slice(0, this.filters().limit));
   protected readonly filtered = computed(() => {
@@ -81,14 +85,14 @@ export class HistoryPage {
   });
 
   protected filter(change: Partial<typeof historyDefaults>): void {
-    this.filters.update((current) => ({ ...current, ...change, limit: historyPageSize }));
+    this.saved.set({ ...this.filters(), ...change, limit: historyPageSize });
   }
 
   protected clear(): void {
-    this.filters.set(historyDefaults);
+    this.saved.set(historyDefaults);
   }
 
   protected more(): void {
-    this.filters.update((current) => ({ ...current, limit: current.limit + historyPageSize }));
+    this.saved.set({ ...this.filters(), limit: this.filters().limit + historyPageSize });
   }
 }

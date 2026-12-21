@@ -90,7 +90,7 @@ export class ReviewSummary {
 
       return {
         state,
-        title: state ? states[state].plural : 'Total de PRs',
+        title: state ? states[state].plural : 'PRs ativos',
         icon: state ? states[state].icon : 'git-pull-request',
         count: rows.length,
         gradient: 'activity-' + (state || 'total'),

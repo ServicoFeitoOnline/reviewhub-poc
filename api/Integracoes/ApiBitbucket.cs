@@ -6,23 +6,34 @@ namespace ReviewHub.Integracoes;
 
 internal sealed class ApiBitbucket(ClienteHttpProvedor http, ConexaoRepositorio conexao)
 {
-    public async Task<DadosPullRequestDTO> ObterAsync(int idExterno, CancellationToken cancelamento)
+    public async Task<DadosPullRequestDTO?> ObterAsync(
+        int idExterno, CancellationToken cancelamento, bool incluirDiff = true)
     {
         JsonElement pr = await http.LerJsonAsync(conexao.CriarGet($"pullrequests/{idExterno}"), cancelamento);
+        if (pr.NumeroPositivo("id") != idExterno)
+            throw new IntegracaoException("O Bitbucket retornou um número de pull request diferente do solicitado.");
+
+        string estado = pr.Texto("state");
+        if (estado is "MERGED" or "DECLINED" or "SUPERSEDED") return null;
         JsonElement origem = pr.Campo("source");
         JsonElement destino = pr.Campo("destination");
-        if (pr.NumeroPositivo("id") != idExterno || pr.Texto("state") != "OPEN" ||
+        if (estado != "OPEN" ||
             origem.Campo("repository").Texto("uuid") != destino.Campo("repository").Texto("uuid"))
         {
             throw new IntegracaoException("O pull request deve estar aberto e pertencer ao próprio repositório.");
         }
 
-        string sha = await ResolverShaAsync(origem, cancelamento);
-        string shaDestino = await ResolverShaAsync(destino, cancelamento);
-        string diff = await LerDiffAsync(sha, shaDestino, cancelamento);
+        string sha = (await ResolverShaAsync(origem, cancelamento)).ToLowerInvariant();
+        string diff = string.Empty;
+        string? erroDiff = null;
+        if (incluirDiff)
+        {
+            string shaDestino = await ResolverShaAsync(destino, cancelamento);
+            (diff, erroDiff) = await LerDiffAsync(sha, shaDestino, cancelamento);
+        }
         return new DadosPullRequestDTO(idExterno, pr.Texto("title"), origem.Campo("branch").Texto("name"),
             destino.Campo("branch").Texto("name"), sha, pr.Campo("author").Texto("uuid"),
-            $"{conexao.UrlWeb}/pull-requests/{idExterno}", diff);
+            $"{conexao.UrlWeb}/pull-requests/{idExterno}", diff, ErroDiff: erroDiff);
     }
 
     private async Task<string> ResolverShaAsync(JsonElement branch, CancellationToken cancelamento)
@@ -62,7 +73,8 @@ internal sealed class ApiBitbucket(ClienteHttpProvedor http, ConexaoRepositorio 
         return http.EnviarAsync(conexao.CriarPost($"commit/{sha}/statuses/build", corpo), cancelamento);
     }
 
-    private async Task<string> LerDiffAsync(string sha, string shaDestino, CancellationToken cancelamento)
+    private async Task<(string Diff, string? Erro)> LerDiffAsync(
+        string sha, string shaDestino, CancellationToken cancelamento)
     {
         // A API Cloud usa origem antes do destino e topic compara contra a base comum.
         string comparacao = $"{sha}..{shaDestino}?topic=true";
@@ -73,17 +85,17 @@ internal sealed class ApiBitbucket(ClienteHttpProvedor http, ConexaoRepositorio 
             estatisticas.TryGetProperty("next", out JsonElement proximaPagina) &&
             proximaPagina.ValueKind != JsonValueKind.Null)
         {
-            throw new IntegracaoException("A lista de arquivos alterados está incompleta ou excede o limite.");
+            return (string.Empty, "A lista de arquivos alterados está incompleta ou excede o limite.");
         }
 
         HttpRequestMessage requisicaoDiff = conexao.CriarGet($"diff/{comparacao}");
-        string diff = DiffRevisao.ValidarTamanho(await http.LerDiffAsync(requisicaoDiff, cancelamento));
+        string diff = await http.LerDiffAsync(requisicaoDiff, cancelamento);
         int arquivosRecebidos = diff.Split('\n')
             .Count(linha => linha.StartsWith("diff --git ", StringComparison.Ordinal));
         if (arquivosRecebidos != arquivos.GetArrayLength())
         {
-            throw new IntegracaoException("O diff do Bitbucket não contém todos os arquivos do PR.");
+            return (string.Empty, "O diff do Bitbucket não contém todos os arquivos do PR.");
         }
-        return diff;
+        return (diff, null);
     }
 }

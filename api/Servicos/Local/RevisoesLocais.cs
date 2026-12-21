@@ -22,6 +22,7 @@ public static class RevisoesLocais
         new("fix/exibicao-do-total", "Ajustar exibição do total do pedido", "ana", CodigosRegra.Formatacao),
         new("feat/percentual-da-campanha", "Atualizar percentual da campanha", "bruno", CodigosRegra.Negocio),
         new("feat/dados-do-cliente", "Atualizar dados do cliente", "ana", VerificacoesLocais.AnaliseInterrompida),
+        new("refactor/remover-legado", "Remover validação obsoleta", "ana", RevisaoManual.Identificador),
         new("feat/descontos-por-faixa", "Calcular descontos por faixa de preço", "ana",
             CodigosRegra.Dependencia, CodigosRegra.TesteAusente),
         new("feat/importacao-de-pedidos", "Importar pedidos por planilha", "bruno", CodigosRegra.Dependencia),
@@ -51,7 +52,7 @@ public static class RevisoesLocais
         }
 
         IEnumerable<string> ativas = cenario.Regras.Where(regra =>
-            regra == VerificacoesLocais.AnaliseInterrompida || regrasAtivas.Contains(regra));
+            regra is VerificacoesLocais.AnaliseInterrompida or RevisaoManual.Identificador || regrasAtivas.Contains(regra));
         return Abrir(id, projetoId, branch, titulo, autor, ativas, agora);
     }
 

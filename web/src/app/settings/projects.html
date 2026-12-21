@@ -4,95 +4,98 @@
     <p>Repositórios, pipelines e entregas do ReviewHub.</p>
   </div>
   @if (store.user().isOwner) {
-  <button class="btn primary" (click)="edit.set('new')"><rh-icon name="plus" />Novo projeto</button>
+    <button class="btn primary" (click)="edit.set('new')"><rh-icon name="plus" />Novo projeto</button>
   }
 </div>
 
 <div class="grid">
   @for (project of projects(); track project.id) {
-  <section class="card project">
-    <div class="top">
-      <app-platform-logo [platform]="project.platform" />
-      <div>
-        <h3>{{ project.name }}</h3>
-        <small>{{project.platform}} · {{project.repository}}</small>
+    <section class="card project">
+      <div class="top">
+        <app-platform-logo [platform]="project.platform" />
+        <div>
+          <h3>{{ project.name }}</h3>
+          <small>{{ project.platform }} · {{ project.repository }}</small>
+        </div>
+        @if (store.user().isOwner) {
+          <button
+            class="ic"
+            (click)="edit.set(project)"
+            [attr.aria-label]="'Editar ' + project.name"
+            title="Editar projeto"
+          >
+            <rh-icon name="pencil" />
+          </button>
+        }
       </div>
-      @if (store.user().isOwner) {
-      <button
-        class="ic"
-        (click)="edit.set(project)"
-        [attr.aria-label]="'Editar ' + project.name"
-        title="Editar projeto"
-      >
-        <rh-icon name="pencil" />
-      </button>
+      <div class="details">
+        <span><rh-icon name="workflow" [size]="16" />{{ project.pipeline }}</span>
+        <span><rh-icon name="code-xml" [size]="16" />{{ project.tech }}</span>
+        @if (project.leadEmail) {
+          <span><rh-icon name="mail" [size]="16" />{{ project.leadEmail }}</span>
+        }
+      </div>
+      @if (project.connections; as connectionsState) {
+        <rh-project-connections [projectId]="project.id" [configuration]="connectionsState" />
+        <details>
+          <summary>Endereços de integração</summary>
+          <small>Webhook do repositório</small>
+          <code>POST /api/hooks/{{ project.id }}/repository</code>
+          <small>Resultados da pipeline</small>
+          <code>POST /api/hooks/{{ project.id }}/ci</code>
+        </details>
       }
-    </div>
-    <div class="details">
-      <span><rh-icon name="workflow" [size]="16" />{{project.pipeline}}</span>
-      <span><rh-icon name="code-xml" [size]="16" />{{project.tech}}</span>
-      @if (project.leadEmail) { <span><rh-icon name="mail" [size]="16" />{{project.leadEmail}}</span> }
-    </div>
-    @if (project.connections; as connectionsState) {
-    <div class="connections">
-      @for (connection of connections; track connection.key) {
-      <span [class.ready]="connectionsState[connection.key]">
-        <rh-icon [name]="connectionsState[connection.key] ? 'circle-check' : 'clock-3'" [size]="15" />
-        {{connection.title}} · {{connectionsState[connection.key] ? 'Configurado' : 'Pendente'}}
-      </span>
-      }
-    </div>
-    <details>
-      <summary>Endereços de integração</summary>
-      <small>Webhook do repositório</small>
-      <code>POST /api/hooks/{{project.id}}/repository</code>
-      <small>Resultados da pipeline</small>
-      <code>POST /api/hooks/{{project.id}}/ci</code>
-    </details>
-    }
-    <div class="links">
-      <a routerLink="/pull-requests" (click)="store.projectId.set(project.id)"
-        >Pull requests <rh-icon name="arrow-right" [size]="15"
-      /></a>
-      <a routerLink="/regras" (click)="store.projectId.set(project.id)">Regras de revisão</a>
-    </div>
-  </section>
+      <div class="links">
+        <a routerLink="/pull-requests" (click)="store.projectId.set(project.id)"
+          >Pull requests <rh-icon name="arrow-right" [size]="15"
+        /></a>
+        <a routerLink="/regras" (click)="store.projectId.set(project.id)">Regras de revisão</a>
+      </div>
+    </section>
   } @empty {
-  <div class="card empty">
-    <rh-icon name="folder-code" [size]="30" />
-    <h3>Nenhum projeto vinculado</h3>
-    @if (store.user().isOwner) {
-    <p>Cadastre o repositório para configurar a revisão.</p>
-    }
-  </div>
+    <div class="card empty">
+      <rh-icon name="folder-code" [size]="30" />
+      <h3>Nenhum projeto vinculado</h3>
+      @if (store.user().isOwner) {
+        <p>Cadastre o repositório para configurar a revisão.</p>
+      }
+    </div>
   }
 </div>
 @if (store.user().role === 'admin') {
-<section class="card ins-box">
-  <div class="ins-pad">
-    <h2 class="ins-label"><rh-icon name="history" />Entregas recentes</h2>
-  </div>
-  @for (job of jobs(); track job.id) {
-  <div class="job">
-    <span>
-      <b>{{jobNames[job.kind]}}</b>
-      <small>{{projectNames().get(job.projectId)}} · {{job.createdUtc | date:'dd/MM/yyyy, HH:mm'}}</small>
-      @if (job.error) { <small class="error">{{job.error}}</small> }
-    </span>
-    @if (job.reviewId) {
-    <a [routerLink]="['/pull-requests',job.reviewId]">PR #{{job.reviewId}}</a>
+  <section class="card ins-box">
+    <div class="ins-pad">
+      <h2 class="ins-label"><rh-icon name="history" />Entregas recentes</h2>
+    </div>
+    @for (job of jobs(); track job.id) {
+      <div class="job">
+        <span>
+          <b>{{ jobNames[job.kind] }}</b>
+          <small
+            >{{ projectNames().get(job.projectId) }} ·
+            {{ job.createdUtc | date: 'dd/MM/yyyy, HH:mm' }}</small
+          >
+          @if (job.error) {
+            <small class="error">{{ job.error }}</small>
+          }
+        </span>
+        @if (job.reviewId) {
+          <a [routerLink]="['/pull-requests', job.reviewId]">PR #{{ job.prNumber }}</a>
+        } @else if (job.prNumber) {
+          <span>PR #{{ job.prNumber }}</span>
+        }
+        <span [class.error]="job.state === 'failed'">{{ statusNames[job.state] }}</span>
+        @if (job.state === 'failed') {
+          <button class="btn secondary" (click)="retry(job.id)" [disabled]="retrying() !== null">
+            <rh-icon name="refresh-cw" [size]="15" />Tentar novamente
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="nothing">Nenhuma entrega registrada para os projetos selecionados.</p>
     }
-    <span [class.error]="job.state === 'failed'">{{statusNames[job.state]}}</span>
-    @if (job.state === 'failed') {
-    <button class="btn secondary" (click)="retry(job.id)" [disabled]="retrying() !== null">
-      <rh-icon name="refresh-cw" [size]="15" />Tentar novamente
-    </button>
-    }
-  </div>
-  } @empty {
-  <p class="nothing">Nenhuma entrega registrada para os projetos selecionados.</p>
-  }
-</section>
-} @if (edit(); as selected) {
-<rh-project-editor [project]="selected === 'new' ? null : selected" (dismiss)="edit.set(null)" />
+  </section>
+}
+@if (edit(); as selected) {
+  <rh-project-editor [project]="selected === 'new' ? null : selected" (dismiss)="edit.set(null)" />
 }

@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AccountInput,
+  ConnectionTest,
   Project,
   ProjectInput,
   ProjectRule,
@@ -39,6 +40,7 @@ export class Workspace {
   private refreshVersion = 0;
   private toastTimeout?: ReturnType<typeof setTimeout>;
   readonly loading = signal(true);
+  readonly needsRefresh = signal(false);
   readonly loadError = signal('');
   readonly signedIn = computed(() => this.snapshot() !== null);
   readonly user = computed(() => this.snapshot()!.user);
@@ -50,6 +52,8 @@ export class Workspace {
   readonly reviews = computed(() =>
     this.allReviews().filter((pr) => !this.projectId() || pr.projectId === this.projectId()),
   );
+  readonly activeReviews = computed(() => this.reviews().filter((review) => !review.closed));
+  readonly closedReviews = computed(() => this.reviews().filter((review) => review.closed));
   readonly branches = computed(() => this.snapshot()?.branches ?? []);
   readonly jobs = computed(() => this.snapshot()?.jobs ?? []);
   readonly canCreate = computed(() => this.branches().length > 0 && this.projects().some((p) => p.local));
@@ -89,6 +93,7 @@ export class Workspace {
     sessionStorage.setItem(SIGNED_OUT, 'true');
     this.refreshVersion++;
     this.snapshot.set(null);
+    this.needsRefresh.set(false);
     this.projectId.set('');
   }
 
@@ -97,15 +102,19 @@ export class Workspace {
     const current = await this.request<WorkspaceData>('GET', '/workspace');
     if (version !== this.refreshVersion) return;
     if (!current.projects.some((p) => p.id === this.projectId())) this.projectId.set('');
+    if (current.user.isOwner && this.localAccounts().length) {
+      this.localAccounts.set(
+        current.accounts
+          .filter((account) => account.local && account.active)
+          .map(({ id, name, role }) => ({ id, name, role })),
+      );
+    }
     this.snapshot.set(current);
+    this.needsRefresh.set(false);
   }
 
-  async create(input: { projectId: string; branch: string; title: string }): Promise<Review> {
-    const created = await this.request<{ id: number }>('POST', '/reviews', input);
-    await this.refresh();
-    const review = this.allReviews().find((pr) => pr.id === created.id);
-    if (!review) throw new Error('Não foi possível abrir a nova revisão.');
-    return review;
+  create(input: { projectId: string; branch: string; title: string }): Promise<{ id: number }> {
+    return this.save('POST', '/reviews', input);
   }
 
   act(review: Review, action: ReviewAction, findingId: string | null, reason: string): Promise<void> {
@@ -118,17 +127,16 @@ export class Workspace {
     });
   }
 
-  async saveAccount(id: string | null, input: AccountInput): Promise<void> {
-    if (id) await this.save('PUT', `/accounts/${id}`, input);
-    else await this.save('POST', '/accounts', input);
-    if (this.localAccounts().length) {
-      const session = await this.request<SessionInfo>('GET', '/session');
-      this.localAccounts.set(session.localAccounts);
-    }
+  saveAccount(id: string | null, input: AccountInput): Promise<void> {
+    return id ? this.save('PUT', `/accounts/${id}`, input) : this.save('POST', '/accounts', input);
   }
 
   saveProject(input: ProjectInput): Promise<void> {
     return this.save('POST', '/projects', input);
+  }
+
+  testConnections(projectId: string): Promise<ConnectionTest[]> {
+    return this.request('POST', `/projects/${projectId}/connections/test`);
   }
 
   saveRule(project: Project, rule: ProjectRule): Promise<void> {
@@ -143,8 +151,8 @@ export class Workspace {
     return this.save('POST', `/deliveries/${id}/retry`);
   }
 
-  markRead(): Promise<void> {
-    return this.save('POST', '/notifications/read');
+  markRead(through: string): Promise<void> {
+    return this.save('POST', '/notifications/read', { through });
   }
 
   notify(message: string): void {
@@ -153,9 +161,15 @@ export class Workspace {
     this.toastTimeout = setTimeout(() => this.message.set(''), TOAST_DURATION);
   }
 
-  private async save(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<void> {
-    await this.request(method, path, body);
-    await this.refresh();
+  private async save<T = void>(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
+    const result = await this.request<T>(method, path, body);
+    // O servidor já confirmou a gravação. Em caso de falha, repita apenas a leitura.
+    try {
+      await this.refresh();
+    } catch {
+      if (this.signedIn()) this.needsRefresh.set(true);
+    }
+    return result;
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {

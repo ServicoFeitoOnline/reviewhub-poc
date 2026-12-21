@@ -10,7 +10,7 @@ export const columns = [
   { state: 'approved', heading: 'Aprov.', color: '#14a574' },
   { state: 'warning', heading: 'Avisos', color: '#ea991b' },
   { state: 'blocked', heading: 'Bloq.', color: '#ee5164' },
-  { state: 'pending', heading: 'Análise', color: '#85718e' },
+  { state: 'pending', heading: 'Pend.', color: '#85718e' },
 ] as const;
 
 function duration(milliseconds: number): string {
