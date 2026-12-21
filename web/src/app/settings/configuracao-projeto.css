@@ -1,0 +1,118 @@
+:host {
+  display: block;
+  overflow-wrap: anywhere;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.back {
+  display: inline-flex;
+  color: var(--muted);
+}
+.cabecalho,
+.titulo,
+.situacao {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cabecalho {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.titulo app-platform-logo {
+  font-size: 32px;
+}
+.titulo h1 {
+  font-size: 26px;
+}
+.titulo p,
+.resumo small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.situacao {
+  color: var(--brand);
+  background: var(--pale);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 7px;
+}
+.tabs {
+  overflow-x: auto;
+  margin-bottom: 21px;
+}
+.tabs button {
+  white-space: nowrap;
+  margin: 0;
+  padding-bottom: 12px;
+}
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(290px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+aside {
+  display: grid;
+  gap: 18px;
+}
+.bloco {
+  padding: 24px;
+  min-width: 0;
+}
+h2 {
+  margin-bottom: 19px;
+  font-size: 17px;
+}
+.resumo h2 {
+  margin-bottom: 6px;
+}
+.resumo button,
+.resumo a {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  font-weight: 500;
+  font-size: 13px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.resumo :is(button, a):hover,
+.resumo rh-icon {
+  color: var(--brand);
+}
+.resumo a:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+@media (max-width: 1030px) {
+  .colunas {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .bloco {
+    padding: 17px;
+  }
+  .tabs {
+    gap: 14px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding-inline: 0;
+  }
+  .tabs rh-icon {
+    display: none;
+  }
+}

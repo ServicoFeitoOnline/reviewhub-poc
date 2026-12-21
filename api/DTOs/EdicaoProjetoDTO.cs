@@ -10,4 +10,7 @@ public sealed record EdicaoProjetoDTO(
     string? Pipeline,
     [property: JsonPropertyName("tech")] string? Tecnologia,
     [property: JsonPropertyName("leadEmail")] string? EmailResponsavel,
-    [property: JsonPropertyName("version")] Guid? Versao);
+    [property: JsonPropertyName("version")] Guid? Versao,
+    [property: JsonPropertyName("monitoring")] bool? MonitoramentoAtivo = null,
+    [property: JsonPropertyName("commentOnGitLab")] bool? ComentarNoGitLab = null,
+    [property: JsonPropertyName("approveOnGitLab")] bool? AprovarNoGitLab = null);

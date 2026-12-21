@@ -55,7 +55,7 @@
     <span class="avatar">{{ initials(user().name) }}</span>
     <span class="identity"
       ><strong>{{ user().name }}</strong
-      ><small>{{ roleNames[user().role] }}</small></span
+      ><small>{{ nomePerfil() }}</small></span
     >
     <rh-icon name="chevron-down" [size]="16" />
   </button>
@@ -89,12 +89,17 @@
             <span class="avatar">{{ initials(user().name) }}</span>
             <span
               ><b>{{ user().name }}</b
-              ><small>{{ roleNames[user().role] }}</small></span
+              ><small>{{ nomePerfil() }}</small></span
             >
           </div>
           <a class="option" routerLink="/acessos" (click)="close()">
             <rh-icon name="shield-check" /><span>Perfis de acesso</span>
           </a>
+          @if (usaSenha()) {
+            <button class="option" (click)="close(); exibirSenha.set(true)">
+              <rh-icon name="key-round" /><span>Alterar minha senha</span>
+            </button>
+          }
           @if (store.localAccounts().length) {
             <button class="option" (click)="toggle('people')">
               <rh-icon name="arrow-left-right" /><span>Alternar conta</span
@@ -112,7 +117,7 @@
               <span [class]="'avatar a-' + person.id">{{ initials(person.name) }}</span>
               <span
                 ><b>{{ person.name }}</b
-                ><small>{{ roleNames[person.role] }}</small></span
+                ><small>{{ person.mixedRoles ? 'Perfil por projeto' : roleNames[person.role] }}</small></span
               >
               @if (person.id === user().id) {
                 <rh-icon name="check" [size]="17" />
@@ -191,3 +196,6 @@
   </nav>
 </aside>
 <button type="button" class="shade" aria-label="Fechar menu" (click)="close()"></button>
+@if (exibirSenha()) {
+  <rh-alterar-senha (fechar)="exibirSenha.set(false)" />
+}

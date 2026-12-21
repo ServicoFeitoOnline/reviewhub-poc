@@ -1,0 +1,91 @@
+fieldset {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+.grade .field {
+  margin: 0;
+}
+.field input:disabled,
+.field select:disabled {
+  background: var(--bg);
+  color: var(--muted);
+}
+small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 400;
+}
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin: 20px 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+h3 rh-icon {
+  color: var(--brand);
+}
+.opcoes {
+  margin-top: 14px;
+  background: #faf8fc;
+  border-radius: 9px;
+  padding: 13px 15px;
+}
+.preferencias {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--brand);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+.opcoes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.opcoes label + label {
+  margin-top: 13px;
+}
+.opcoes input {
+  margin: 2px 0 0;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+.rodape {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.erro,
+.aviso {
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin: 12px 0;
+  color: var(--brand);
+  background: var(--pale);
+}
+.erro {
+  color: #a02439;
+  background: #fff0f1;
+}
+@media (max-width: 570px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -43,6 +43,6 @@ public static partial class Validacao
     [GeneratedRegex("^[a-z][a-z0-9-]{1,39}$")]
     public static partial Regex IdentificadorProjeto();
 
-    [GeneratedRegex(@"^[\w-][\w.-]*(/[\w-][\w.-]*)+$")]
+    [GeneratedRegex(@"\A[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+\z")]
     public static partial Regex CaminhoRepositorio();
 }

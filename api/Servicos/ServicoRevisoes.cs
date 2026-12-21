@@ -71,12 +71,12 @@ public sealed class ServicoRevisoes(
             throw new AcessoNegadoException();
         }
 
-        if (usuario.Perfil == Perfil.Solicitante && usuario.Id != autor.Id)
+        if (usuario.Id != autor.Id && !permissoes.PodeAdministrar(usuario, projetoId))
         {
             throw new AcessoNegadoException();
         }
 
-        return permissoes.ObterAutor(autor);
+        return permissoes.ObterAutor(autor, projetoId);
     }
 
     public async Task DecidirAsync(int id, DecisaoRevisaoDTO entrada, CancellationToken token)
@@ -89,7 +89,7 @@ public sealed class ServicoRevisoes(
             throw new NaoEncontradoException();
         }
 
-        if (usuario.Perfil == Perfil.Gestor)
+        if (!permissoes.PodeSerAutor(usuario, registro.Revisao.ProjetoId))
         {
             throw new AcessoNegadoException();
         }
@@ -100,7 +100,7 @@ public sealed class ServicoRevisoes(
             throw new DadosDesatualizadosException();
         }
 
-        AutorRevisao responsavel = permissoes.ObterAutor(usuario);
+        AutorRevisao responsavel = permissoes.ObterAutor(usuario, atual.ProjetoId);
         Revisao nova = FluxoRevisao.Aplicar(
             atual,
             responsavel,
@@ -122,7 +122,10 @@ public sealed class ServicoRevisoes(
 
         if (nova.IdExterno.HasValue && SituacaoRevisao.MudouEstado(atual, nova))
         {
-            pendentes.Add(FabricaEntregas.ParaRevisao(nova, TipoEntrega.Status));
+            // Registra a mudança sem criar trabalho para envio posterior ao provedor.
+            Entrega status = FabricaEntregas.ParaRevisao(nova, TipoEntrega.Status);
+            status.Estado = EstadoEntrega.Local;
+            pendentes.Add(status);
         }
 
         RegistroRevisao atualizado = FluxoRevisao.AtualizarRegistro(registro, nova);
@@ -148,7 +151,7 @@ public sealed class ServicoRevisoes(
         EventoRevisao evento = new(
             revisao.AtualizadoEm,
             FluxoRevisao.AutorSistema,
-            $"E-mail ao líder técnico registrado. {assunto}",
+            $"{assunto} Envio de e-mail ao líder técnico · Aguarda implementação.",
             TipoEvento.Email);
 
         revisao.Historico.Add(evento);
@@ -170,7 +173,7 @@ public sealed class ServicoRevisoes(
             Sha = revisao.Sha,
             Destinatario = projeto.EmailResponsavel,
             Mensagem = mensagem,
-            Estado = projeto.Local ? EstadoEntrega.Local : EstadoEntrega.Aguardando
+            Estado = EstadoEntrega.Local
         };
     }
 }

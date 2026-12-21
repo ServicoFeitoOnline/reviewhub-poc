@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using ReviewHub.Filtros;
 using ReviewHub.Servicos.Interfaces;
 
 namespace ReviewHub.Controllers;
 
 [ApiController]
+[IntegracaoPendente]
 [Route("api/deliveries")]
 public sealed class EntregasController(IServicoEntregas entregas, IServicoSessao sessao) : ControllerBase
 {

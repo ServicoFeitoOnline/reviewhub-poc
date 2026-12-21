@@ -4,39 +4,39 @@
     <p>Permissões de revisão e acesso aos projetos da equipe.</p>
   </div>
   @if (user().isOwner) {
-  <button type="button" class="btn primary" (click)="editor.set({ account: null })">
-    <rh-icon name="plus" /> Novo usuário
-  </button>
+    <button type="button" class="btn primary" (click)="editor.set({ account: null })">
+      <rh-icon name="plus" /> Novo usuário
+    </button>
   }
 </div>
 
 <div class="ins-role-grid">
   @for (entry of roleList; track entry[0]) {
-  <section class="card ins-role" [class]="'ins-' + entry[0]">
-    <span class="ins-square"><rh-icon [name]="entry[1].icon" [size]="21" /></span>
-    <h2>{{ entry[1].label }}</h2>
-    <p>{{ entry[1].description }}</p>
-  </section>
+    <section class="card ins-role" [class]="'ins-' + entry[0]">
+      <span class="ins-square"><rh-icon [name]="entry[1].icon" [size]="21" /></span>
+      <h2>{{ entry[1].label }}</h2>
+      <p>{{ entry[1].description }}</p>
+    </section>
   }
 </div>
 
 <section class="card ins-box" [class.editable]="user().isOwner">
   <div class="ins-toolbar">
-    @if (user().role === 'author') {
-    <h2 class="ins-label"><rh-icon name="user-round" /> Meu acesso</h2>
+    @if (perfilEmExibicao() === 'author') {
+      <h2 class="ins-label"><rh-icon name="user-round" /> Meu acesso</h2>
     } @else {
-    <h2 class="ins-label"><rh-icon name="users-round" /> Acessos da equipe</h2>
-    <label class="ins-search">
-      <rh-icon name="search" [size]="17" />
-      <input
-        #search
-        type="search"
-        placeholder="Buscar por nome, perfil ou projeto"
-        aria-label="Buscar usuário"
-        [value]="query()"
-        (input)="query.set(search.value)"
-      />
-    </label>
+      <h2 class="ins-label"><rh-icon name="users-round" /> Acessos da equipe</h2>
+      <label class="ins-search">
+        <rh-icon name="search" [size]="17" />
+        <input
+          #search
+          type="search"
+          placeholder="Buscar por nome, perfil ou projeto"
+          aria-label="Buscar usuário"
+          [value]="query()"
+          (input)="query.set(search.value)"
+        />
+      </label>
     }
   </div>
   <div class="ins-member ins-head">
@@ -45,44 +45,55 @@
     <span>Projetos</span>
     @if (user().isOwner) { <span>Ações</span> }
   </div>
-  @for (member of members(); track member.account.id) { @let account = member.account;
-  <div class="ins-member">
-    <div class="inline">
-      <span [class]="'avatar small a-' + account.id">{{ initials(account.name) }}</span>
-      <div>
-        <strong>{{ account.name }}</strong>
-        @if (member.own) { <span class="ins-current">Você</span> } @if (!account.active) {
-        <span class="ins-current inactive">Inativo</span> } @if (account.email) {
-        <small>{{ account.email }}</small> }
+  @for (member of members(); track member.account.id) {
+    @let account = member.account;
+    <div class="ins-member">
+      <div class="inline">
+        <span [class]="'avatar small a-' + account.id">{{ initials(account.name) }}</span>
+        <div>
+          <strong>{{ account.name }}</strong>
+          @if (member.own) { <span class="ins-current">Você</span> }
+          @if (!account.active) { <span class="ins-current inactive">Inativo</span> }
+          @if (account.email) { <small>{{ account.email }}</small> }
+          @if (user().isOwner && account.active && account.invitationPending) {
+            <span class="ins-current pendente">Convite pendente</span>
+          }
+        </div>
       </div>
+      <span class="inline ins-permission">
+        <rh-icon [name]="member.permission.icon" [size]="16" />{{ member.permission.label }}
+      </span>
+      <span class="ins-faded member-projects">
+        @for (project of member.access; track $index) {
+          <span class="inline">
+            <rh-icon [name]="account.allProjects ? 'layers' : 'folder'" [size]="16" />
+            {{ project }}
+          </span>
+        } @empty {
+          Sem projetos
+        }
+      </span>
+      @if (user().isOwner && !member.own) {
+        <button
+          type="button"
+          class="btn secondary"
+          [attr.aria-label]="'Editar acesso de ' + account.name"
+          (click)="editor.set({ account })"
+        >
+          <rh-icon name="pencil" [size]="15" /> Editar
+        </button>
+      }
     </div>
-    <span class="inline ins-permission">
-      <rh-icon [name]="roles[account.role].icon" [size]="16" />{{ roles[account.role].label }}
-    </span>
-    <span class="inline ins-faded">
-      <rh-icon [name]="account.allProjects ? 'layers' : 'folder'" [size]="16" />
-      {{ member.access || 'Sem projetos' }}
-    </span>
-    @if (user().isOwner && !member.own) {
-    <button
-      type="button"
-      class="btn secondary"
-      [attr.aria-label]="'Editar acesso de ' + account.name"
-      (click)="editor.set({ account })"
-    >
-      <rh-icon name="pencil" [size]="15" /> Editar
-    </button>
-    }
-  </div>
   } @empty {
-  <div class="ins-empty">
-    <rh-icon name="search-x" [size]="26" /> Nenhum acesso encontrado. @if (query()) {
-    <button type="button" class="btn secondary" (click)="query.set('')">Limpar busca</button>
-    }
-  </div>
+    <div class="ins-empty">
+      <rh-icon name="search-x" [size]="26" /> Nenhum acesso encontrado.
+      @if (query()) {
+        <button type="button" class="btn secondary" (click)="query.set('')">Limpar busca</button>
+      }
+    </div>
   }
 </section>
 
 @if (editor(); as current) {
-<app-account-editor [account]="current.account" (dismiss)="editor.set(null)" />
+  <app-account-editor [account]="current.account" (dismiss)="editor.set(null)" />
 }

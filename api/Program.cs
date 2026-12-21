@@ -14,7 +14,6 @@ using ReviewHub.Integracoes;
 using ReviewHub.Middlewares;
 using ReviewHub.Repositorios;
 using ReviewHub.Repositorios.Interfaces;
-using ReviewHub.SegundoPlano;
 using ReviewHub.Servicos;
 using ReviewHub.Servicos.Interfaces;
 
@@ -41,6 +40,7 @@ servicos.AddSingleton(_ => NpgsqlDataSource.Create(conexao));
 servicos.AddScoped(provedor => provedor.GetRequiredService<NpgsqlDataSource>().CreateConnection());
 
 servicos.AddScoped<IRepositorioContas, RepositorioContas>();
+servicos.AddScoped<IRepositorioSenhas, RepositorioSenhas>();
 servicos.AddScoped<IRepositorioProjetos, RepositorioProjetos>();
 servicos.AddScoped<IRepositorioRevisoes, RepositorioRevisoes>();
 servicos.AddScoped<IRepositorioPipelines, RepositorioPipelines>();
@@ -50,6 +50,7 @@ servicos.AddScoped<IPasswordHasher<Conta>, PasswordHasher<Conta>>();
 servicos.AddScoped<IServicoPermissoes, ServicoPermissoes>();
 servicos.AddScoped<IServicoSessao, ServicoSessao>();
 servicos.AddScoped<IServicoContas, ServicoContas>();
+servicos.AddScoped<IServicoSenhas, ServicoSenhas>();
 servicos.AddScoped<IServicoProjetos, ServicoProjetos>();
 servicos.AddScoped<IServicoConexoes, ServicoConexoes>();
 servicos.AddScoped<IServicoRevisoes, ServicoRevisoes>();
@@ -60,7 +61,7 @@ servicos.AddScoped<IServicoEntregas, ServicoEntregas>();
 servicos.AddScoped<IServicoSincronizacao, ServicoSincronizacao>();
 servicos.AddScoped<IServicoEmail, ServicoEmail>();
 servicos.AdicionarIntegracoes();
-servicos.AddHostedService<ProcessadorEntregas>();
+// O processamento em segundo plano permanece desligado enquanto as integrações estão pendentes.
 
 servicos.AddControllers(opcoes =>
 {

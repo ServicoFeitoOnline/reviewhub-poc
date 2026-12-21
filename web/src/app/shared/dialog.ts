@@ -36,7 +36,7 @@ import { Icon } from './icon';
         </div>
         <div class="dlg-actions">
           <button type="button" class="btn secondary" [disabled]="busy()" (click)="dialog.close()">
-            Cancelar
+            {{ rotuloCancelar() }}
           </button>
           <button type="submit" class="btn" [class]="tone()" [disabled]="busy() || disabled()">
             @if (busy()) {
@@ -64,6 +64,7 @@ export class AppDialog implements AfterViewInit {
   readonly title = input.required<string>();
   readonly icon = input.required<string>();
   readonly confirmLabel = input.required<string>();
+  readonly rotuloCancelar = input('Cancelar');
   readonly busy = input.required<boolean>();
   readonly error = input.required<string>();
   readonly tone = input<'primary' | 'positive' | 'destructive'>('primary');

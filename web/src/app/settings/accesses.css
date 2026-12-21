@@ -8,6 +8,10 @@
 .ins-member small {
   display: block;
 }
+.member-projects {
+  display: grid;
+  gap: 5px;
+}
 .ins-member .btn {
   height: 34px;
   font-size: 12px;
@@ -20,6 +24,11 @@
 .ins-member .inactive {
   color: #a02439;
   background: #ffedf1;
+}
+.ins-member .pendente {
+  margin: 4px 0 0;
+  background: #fff6df;
+  color: #855008;
 }
 
 @media (min-width: 821px) {

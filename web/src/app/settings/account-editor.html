@@ -1,134 +1,191 @@
-<app-dialog
-  [title]="account() ? 'Editar acesso' : 'Novo usuário'"
-  icon="check"
-  [confirmLabel]="account() ? 'Salvar alterações' : 'Criar usuário'"
-  [busy]="busy()"
-  [error]="error()"
-  [wide]="true"
-  (confirm)="save()"
-  (dismiss)="dismiss.emit()"
->
-  <fieldset [disabled]="busy()" aria-label="Dados do usuário">
-    <div class="identity-fields">
-      <label class="field">
-        <span>Nome completo</span>
-        <input
-          name="name"
-          autocomplete="off"
-          required
-          [maxLength]="limits.text"
-          [ngModel]="draft().name"
-          (ngModelChange)="patch({ name: $event })"
-        />
-      </label>
-      <label class="field">
-        <span>E-mail</span>
-        <input
-          type="email"
-          name="email"
-          autocomplete="off"
-          required
-          [maxLength]="limits.email"
-          [ngModel]="draft().email"
-          (ngModelChange)="patch({ email: $event })"
-        />
-      </label>
-    </div>
-    @if (!account()?.local) {
+@if (linkLocal(); as link) {
+  <app-dialog
+    [title]="recuperacao() ? 'Recuperar senha' : 'Convite criado'"
+    icon="copy"
+    confirmLabel="Copiar link"
+    rotuloCancelar="Fechar"
+    [busy]="busy()"
+    [error]="error()"
+    [wide]="true"
+    (confirm)="copiarLink()"
+    (dismiss)="dismiss.emit()"
+  >
+    <p class="intro">Abra o link para definir a senha de <strong>{{ draft().email }}</strong>.</p>
     <label class="field">
-      <span>{{ account() ? 'Nova senha (opcional)' : 'Senha inicial' }}</span>
-      <input
-        type="password"
-        name="password"
-        autocomplete="new-password"
-        [required]="!account()"
-        [minLength]="limits.passwordMin"
-        [maxLength]="limits.passwordMax"
-        [ngModel]="draft().password"
-        (ngModelChange)="patch({ password: $event })"
-      />
-      <small>De {{ limits.passwordMin }} a {{ limits.passwordMax }} caracteres.</small>
+      <span>{{ recuperacao() ? 'Link de recuperação' : 'Link de convite' }}</span>
+      <input #endereco [value]="link" (focus)="endereco.select()" readonly />
     </label>
-    }
-    <label class="field">
-      <span>Perfil</span>
-      <span class="select">
-        <select name="role" [ngModel]="draft().role" (ngModelChange)="patch({ role: $event })">
-          @for (entry of roles; track entry[0]) {
-          <option [value]="entry[0]">{{ entry[1].label }}</option>
-          }
-        </select>
-        <rh-icon name="chevron-down" [size]="16" />
-      </span>
-    </label>
-
-    <fieldset class="scope-fields">
-      <legend>Projetos</legend>
-      <label class="choice">
-        <input
-          type="checkbox"
-          name="allProjects"
-          [ngModel]="draft().allProjects"
-          (ngModelChange)="patch({ allProjects: $event })"
-        />
-        Todos os projetos, inclusive novos
-      </label>
-      @if (!draft().allProjects) {
-      <div class="project-list">
-        @for (project of projects(); track project.id) {
-        <label class="choice">
-          <input
-            #toggle
-            type="checkbox"
-            [checked]="draft().projectIds.includes(project.id)"
-            (change)="toggleProject(project.id, toggle.checked)"
-          />
-          {{ project.name }}
-        </label>
-        }
-      </div>
-      }
-    </fieldset>
-    @if (globalAdmin()) {
-    <p class="access-warning">O administrador global também pode gerenciar usuários e cadastrar projetos.</p>
-    }
-    <details>
-      <summary>Identidades nos repositórios (opcional)</summary>
+    <p class="ref">
+      O link funciona uma vez e expira em {{ recuperacao() ? '1 hora' : '24 horas' }}.
+      Envio por e-mail · Aguarda implementação.
+    </p>
+  </app-dialog>
+} @else {
+  <app-dialog
+    [title]="novoVinculo() ? 'Vincular usuário' : account() ? 'Editar acesso' : 'Novo usuário'"
+    [icon]="account() ? 'check' : 'mail'"
+    [confirmLabel]="novoVinculo() ? 'Vincular usuário' : account() ? 'Salvar alterações' : 'Criar usuário'"
+    [busy]="busy()"
+    [error]="error()"
+    [wide]="true"
+    (confirm)="save()"
+    (dismiss)="dismiss.emit()"
+  >
+    <fieldset [disabled]="busy()" aria-label="Dados do usuário">
       <div class="identity-fields">
         <label class="field">
-          <span>Usuário do GitLab</span>
+          <span>Nome completo</span>
           <input
-            name="gitLab"
+            name="name"
             autocomplete="off"
+            required
             [maxLength]="limits.text"
-            [ngModel]="draft().gitLab"
-            (ngModelChange)="patch({ gitLab: $event })"
+            [ngModel]="draft().name"
+            (ngModelChange)="patch({ name: $event })"
           />
         </label>
         <label class="field">
-          <span>UUID do Bitbucket</span>
+          <span>E-mail</span>
           <input
-            name="bitbucket"
+            type="email"
+            name="email"
             autocomplete="off"
-            [maxLength]="limits.text"
-            [ngModel]="draft().bitbucket"
-            (ngModelChange)="patch({ bitbucket: $event })"
+            [disabled]="emailBloqueado()"
+            required
+            [maxLength]="limits.email"
+            [ngModel]="draft().email"
+            (ngModelChange)="patch({ email: $event })"
           />
         </label>
       </div>
-    </details>
-    @if (account()) {
-    <label class="choice">
-      <input
-        type="checkbox"
-        name="active"
-        [ngModel]="draft().active"
-        (ngModelChange)="patch({ active: $event })"
-      />
-      Conta ativa
-    </label>
-    @if (!draft().active) {
-    <small>Esta pessoa ficará sem acesso ao ReviewHub. O histórico será mantido.</small>
-    } }
-  </fieldset>
-</app-dialog>
+      @if (!account()) {
+        <p class="ref">
+          Convite por e-mail · Aguarda implementação.
+          @if (acessoLocal().length) {
+            Ao salvar, copie o link de primeiro acesso. Ele vale por 24 horas.
+          } @else {
+            O acesso ficará pendente.
+          }
+        </p>
+      } @else if (emailBloqueado()) {
+        <p class="ref">A troca de e-mail exige um novo convite. O envio por e-mail aguarda implementação.</p>
+      } @else if (!account()?.local && draft().email.trim().toLowerCase() !== account()?.email) {
+        <p class="access-warning">
+          A troca de e-mail invalida a senha anterior. O novo endereço precisa de um convite.
+        </p>
+      } @else if (novoVinculo()) {
+        <p class="ref">Confira o perfil em <strong>{{ projects()[0].name }}</strong> antes de salvar.</p>
+      } @else if (!alterado() && account()?.active && !account()?.local) {
+        @if (acessoLocal().length) {
+          <button type="button" class="link-acesso" (click)="gerarLink()">
+            <rh-icon name="key-round" [size]="16" />
+            {{ account()?.invitationPending ? 'Gerar novo link de convite' : 'Gerar link de recuperação' }}
+          </button>
+        } @else if (account()?.invitationPending) {
+          <p class="ref">Convite por e-mail · Aguarda implementação.</p>
+        }
+      }
+      <fieldset class="scope-fields">
+        <legend>Perfil por projeto</legend>
+        <label class="choice">
+          <input
+            type="checkbox"
+            name="allProjects"
+            [ngModel]="draft().allProjects"
+            (ngModelChange)="alternarEscopo($event)"
+          />
+          Todos os projetos, inclusive novos
+        </label>
+        @if (draft().allProjects) {
+          <label class="field">
+            <span>Perfil em todos os projetos</span>
+            <span class="select">
+              <select name="role" [ngModel]="draft().role" (ngModelChange)="patch({ role: $event })">
+                @for (entry of roles; track entry[0]) {
+                  <option [value]="entry[0]">{{ entry[1].label }}</option>
+                }
+              </select>
+              <rh-icon name="chevron-down" [size]="16" />
+            </span>
+          </label>
+        } @else {
+          <div class="project-list">
+            @for (project of projects(); track project.id) {
+              @let selected = draft().projectIds.includes(project.id);
+              <div class="project-role">
+                <label class="choice">
+                  <input
+                    #toggle
+                    type="checkbox"
+                    [checked]="selected"
+                    (change)="toggleProject(project.id, toggle.checked)"
+                  />
+                  {{ project.name }}
+                </label>
+                @if (selected) {
+                  <span class="select">
+                    <select
+                      [name]="'role-' + project.id"
+                      [attr.aria-label]="'Perfil em ' + project.name"
+                      [ngModel]="draft().projectRoles[project.id]"
+                      (ngModelChange)="definirPerfil(project.id, $event)"
+                    >
+                      @for (entry of roles; track entry[0]) {
+                        <option [value]="entry[0]">{{ entry[1].label }}</option>
+                      }
+                    </select>
+                    <rh-icon name="chevron-down" [size]="15" />
+                  </span>
+                }
+              </div>
+            } @empty {
+              <small>Cadastre um projeto para atribuir acessos individuais.</small>
+            }
+          </div>
+        }
+      </fieldset>
+      @if (globalAdmin()) {
+        <p class="access-warning">O administrador global também pode gerenciar usuários e cadastrar projetos.</p>
+      }
+      <details>
+        <summary>Identidades nos repositórios (opcional)</summary>
+        <div class="identity-fields">
+          <label class="field">
+            <span>Usuário do GitLab</span>
+            <input
+              name="gitLab"
+              autocomplete="off"
+              [maxLength]="limits.text"
+              [ngModel]="draft().gitLab"
+              (ngModelChange)="patch({ gitLab: $event })"
+            />
+          </label>
+          <label class="field">
+            <span>UUID do Bitbucket</span>
+            <input
+              name="bitbucket"
+              autocomplete="off"
+              [maxLength]="limits.text"
+              [ngModel]="draft().bitbucket"
+              (ngModelChange)="patch({ bitbucket: $event })"
+            />
+          </label>
+        </div>
+      </details>
+      @if (account()) {
+        <label class="choice">
+          <input
+            type="checkbox"
+            name="active"
+            [ngModel]="draft().active"
+            (ngModelChange)="patch({ active: $event })"
+          />
+          Conta ativa
+        </label>
+        @if (!draft().active) {
+          <small>Esta pessoa ficará sem acesso ao ReviewHub. O histórico será mantido.</small>
+        }
+      }
+    </fieldset>
+  </app-dialog>
+}

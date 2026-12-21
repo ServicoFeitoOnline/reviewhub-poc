@@ -1,0 +1,87 @@
+@let atual = project();
+@if (!detalhado()) {
+  <div class="vinculo">
+    <rh-icon [name]="atual.local ? 'folder-code' : 'link'" [size]="22" />
+    <div>
+      @if (atual.local) {
+        <h3>Projeto local</h3>
+        <p>Cadastre um projeto com a URL do repositório para manter o histórico local separado.</p>
+      } @else {
+        <h3>Repositório ainda não vinculado</h3>
+        <p>Informe a URL do {{ atual.platform }} para registrar o vínculo.</p>
+      }
+      @if (workspace.user().isOwner) {
+        <button type="button" class="btn secondary" (click)="editar.set(true)">
+          <rh-icon [name]="atual.local ? 'plus' : 'link'" [size]="16" />
+          {{ atual.local ? 'Criar projeto integrado' : 'Vincular repositório' }}
+        </button>
+      } @else {
+        <small>Peça a um administrador global para configurar o vínculo.</small>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="pendencia">
+    <rh-icon name="clock-3" [size]="20" />
+    <div>
+      <strong>Aguarda implementação</strong>
+      <p>As integrações externas ainda estão indisponíveis. Nenhuma credencial é solicitada ou armazenada.</p>
+    </div>
+  </div>
+  <div class="paineis">
+    <section class="card bloco">
+      <h2>Acesso técnico</h2>
+      <p>{{ atual.platform }} · {{ atual.repository || 'Sem repositório vinculado' }}</p>
+      <label class="field">
+        <span>Token da conta técnica</span>
+        <input disabled placeholder="Aguarda implementação" />
+      </label>
+      <label class="field">
+        <span>Segredo do webhook</span>
+        <input disabled placeholder="Aguarda implementação" />
+      </label>
+      <label class="field">
+        <span>Chave da CI</span>
+        <input disabled placeholder="Aguarda implementação" />
+      </label>
+      <div class="acoes">
+        <button class="btn secondary" disabled><rh-icon name="activity" [size]="16" />Testar conexões</button>
+        <button class="btn primary" disabled><rh-icon name="lock-keyhole" [size]="16" />Salvar credenciais</button>
+      </div>
+    </section>
+
+    <section class="card bloco">
+      <h2>Serviços externos</h2>
+      @for (item of conexoes; track item.nome) {
+        <div class="servico">
+          <rh-icon [name]="item.icone" [size]="18" />
+          <div>
+            <strong>{{ item.nome === 'Pipeline' ? atual.pipeline : item.nome }}</strong>
+            <p>{{ item.descricao }}</p>
+          </div>
+        </div>
+      }
+      @if (atual.platform === 'GitLab') {
+        <div class="servico">
+          <rh-icon name="git-pull-request" [size]="18" />
+          <div>
+            <strong>Robô do GitLab</strong>
+            <p>Publicar pareceres e aprovar merge requests conforme as preferências do projeto.</p>
+          </div>
+        </div>
+        <div class="acoes">
+          <button class="btn secondary" disabled><rh-icon name="workflow" [size]="16" />Configurar webhook</button>
+          <button class="btn secondary" disabled><rh-icon name="refresh-cw" [size]="16" />Importar PRs abertos</button>
+        </div>
+      }
+    </section>
+  </div>
+}
+
+@if (editar()) {
+  <rh-project-editor
+    [project]="atual.local ? null : atual"
+    [modelo]="atual.local ? atual : null"
+    (dismiss)="editar.set(false)"
+  />
+}

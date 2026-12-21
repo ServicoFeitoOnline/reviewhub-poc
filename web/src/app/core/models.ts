@@ -26,16 +26,22 @@ export interface Account {
   active: boolean;
   allProjects: boolean;
   projectIds: string[];
+  projectRoles: Record<string, Role>;
   email: string | null;
   gitLab: string | null;
   bitbucket: string | null;
   stamp: string | null;
   local: boolean;
+  invitationPending: boolean;
 }
 
-export interface AccountInput extends Omit<Account, 'id' | 'email' | 'local'> {
+export interface AccountInput extends Omit<Account, 'id' | 'email' | 'local' | 'invitationPending'> {
   email: string;
-  password: string | null;
+}
+
+export interface ResultadoConvite {
+  sent: boolean;
+  localLink: string | null;
 }
 
 export interface ProjectRule {
@@ -56,19 +62,9 @@ export interface ProjectInput {
   tech: string;
   leadEmail: string;
   version: string | null;
-}
-
-export interface Connections {
-  repository: boolean;
-  ai: boolean;
-  pipeline: boolean;
-  email: boolean;
-}
-
-export interface ConnectionTest {
-  name: string;
-  ok: boolean;
-  message: string;
+  monitoring: boolean;
+  commentOnGitLab: boolean;
+  approveOnGitLab: boolean;
 }
 
 export interface Project extends Omit<ProjectInput, 'leadEmail' | 'version'> {
@@ -76,8 +72,8 @@ export interface Project extends Omit<ProjectInput, 'leadEmail' | 'version'> {
   version: string;
   local: boolean;
   canAdmin: boolean;
+  role: Role;
   rules: ProjectRule[];
-  connections: Connections | null;
 }
 
 export interface ReviewBranch {
@@ -85,6 +81,7 @@ export interface ReviewBranch {
   title: string;
   authorId: string;
   authorName: string;
+  projectIds: string[];
 }
 
 export interface Finding {

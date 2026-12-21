@@ -1,6 +1,5 @@
 using ReviewHub.Dominio;
 using ReviewHub.DTOs;
-using ReviewHub.Integracoes;
 using ReviewHub.Repositorios.Interfaces;
 using ReviewHub.Servicos.Interfaces;
 using ReviewHub.Servicos.Local;
@@ -14,10 +13,6 @@ public sealed class ServicoPainel(
     IRepositorioRevisoes revisoes,
     IRepositorioContas contas,
     IRepositorioEntregas entregas,
-    IIntegracaoGit git,
-    IRevisorCodigo revisor,
-    IServicoPipeline pipeline,
-    IServicoEmail email,
     ModoExecucao modo) : IServicoPainel
 {
     private const int LimiteEntregasRecentes = 50;
@@ -40,38 +35,60 @@ public sealed class ServicoPainel(
             token);
 
         List<ProjetoPainelDTO> projetosPainel = [];
-        List<string> idsPermitidos = [];
+        List<string> projetosDaEquipe = [];
+        List<string> projetosDoAutor = [];
+        List<string> projetosAdministrados = [];
 
         foreach (Projeto projeto in projetosPermitidos)
         {
-            projetosPainel.Add(MontarProjeto(projeto));
-            idsPermitidos.Add(projeto.Id);
+            Perfil? perfil = permissoes.ObterPerfil(usuario, projeto.Id);
+            if (perfil is null)
+            {
+                continue;
+            }
+
+            projetosPainel.Add(MontarProjeto(projeto, perfil.Value));
+            if (perfil == Perfil.Solicitante)
+            {
+                projetosDoAutor.Add(projeto.Id);
+                continue;
+            }
+
+            projetosDaEquipe.Add(projeto.Id);
+            if (perfil == Perfil.Administrador)
+            {
+                projetosAdministrados.Add(projeto.Id);
+            }
         }
 
-        string[] projetosIds = idsPermitidos.ToArray();
-        string? autorId = usuario.Perfil == Perfil.Solicitante ? usuario.Id : null;
-
-        List<RegistroRevisao> registros = await revisoes.ListarAsync(projetosIds, autorId, token);
+        List<RegistroRevisao> registros = await revisoes.ListarAsync(
+            projetosDaEquipe.ToArray(),
+            projetosDoAutor.ToArray(),
+            usuario.Id,
+            token);
         Dictionary<string, Conta> contasPorId = await contas.ListarPorIdAsync(token);
         List<RevisaoPainelDTO> revisoesPainel = [];
 
         foreach (RegistroRevisao registro in registros.OrderByDescending(item => item.Revisao.AtualizadoEm))
         {
-            revisoesPainel.Add(MontarRevisao(registro, contasPorId));
+            if (permissoes.PodeConsultar(usuario, registro.Revisao))
+            {
+                revisoesPainel.Add(MontarRevisao(registro, contasPorId));
+            }
         }
 
         return new DadosPainelDTO(
             Usuario: usuarioPainel,
             Projetos: projetosPainel,
             Revisoes: revisoesPainel,
-            Contas: ListarContas(contasPorId.Values, projetosIds, administradorGlobal),
-            Branches: ListarBranches(contasPorId),
-            Entregas: await ListarEntregasAsync(projetosIds, token));
+            Contas: ListarContas(contasPorId.Values, projetosPainel, administradorGlobal),
+            Branches: ListarBranches(contasPorId, projetosPainel),
+            Entregas: await ListarEntregasAsync(projetosAdministrados.ToArray(), token));
     }
 
     private List<ContaPainelDTO> ListarContas(
         IEnumerable<Conta> cadastradas,
-        string[] projetosIds,
+        IReadOnlyList<ProjetoPainelDTO> projetosPainel,
         bool administradorGlobal)
     {
         Conta usuario = sessao.Atual;
@@ -79,32 +96,52 @@ public sealed class ServicoPainel(
 
         foreach (Conta conta in cadastradas.OrderBy(item => item.Nome))
         {
-            if (!PodeListarConta(conta, projetosIds, administradorGlobal))
+            bool propriaConta = conta.Id == usuario.Id;
+            if (!administradorGlobal && !conta.Ativo)
             {
                 continue;
             }
 
-            List<string> projetosDaConta = [];
-            foreach (string projetoId in projetosIds)
+            bool exibirGitLab = administradorGlobal;
+            bool exibirBitbucket = administradorGlobal;
+            Dictionary<string, Perfil> perfisVisiveis = [];
+            foreach (ProjetoPainelDTO projeto in projetosPainel)
             {
-                if (conta.TodosProjetos || conta.ProjetosIds.Contains(projetoId))
+                if (!PodeListarConta(conta, projeto, propriaConta))
                 {
-                    projetosDaConta.Add(projetoId);
+                    continue;
                 }
+
+                if (projeto.PodeAdministrar)
+                {
+                    exibirGitLab |= projeto.Plataforma == "GitLab";
+                    exibirBitbucket |= projeto.Plataforma == "Bitbucket";
+                }
+
+                // O administrador global também edita vínculos de contas inativas.
+                perfisVisiveis[projeto.Id] = conta.PerfilPorProjeto.GetValueOrDefault(projeto.Id, conta.Perfil);
             }
 
+            if (!administradorGlobal && !propriaConta && perfisVisiveis.Count == 0)
+            {
+                continue;
+            }
+
+            Perfil perfil = administradorGlobal || propriaConta ? conta.Perfil : perfisVisiveis.Values.First();
             ContaPainelDTO dados = new(
                 Id: conta.Id,
                 Nome: conta.Nome,
-                Perfil: conta.Perfil,
+                Perfil: perfil,
                 Ativo: conta.Ativo,
                 TodosProjetos: conta.TodosProjetos && usuario.TodosProjetos,
-                ProjetosIds: projetosDaConta,
+                ProjetosIds: perfisVisiveis.Keys.ToArray(),
+                PerfilPorProjeto: perfisVisiveis,
                 Email: administradorGlobal ? conta.Email : null,
-                GitLab: administradorGlobal ? conta.GitLab : null,
-                Bitbucket: administradorGlobal ? conta.Bitbucket : null,
+                GitLab: exibirGitLab ? conta.GitLab : null,
+                Bitbucket: exibirBitbucket ? conta.Bitbucket : null,
                 Versao: administradorGlobal ? conta.Versao : null,
-                Local: modo.Local && conta.SenhaHash is null);
+                Local: modo.Local && conta.Local,
+                ConvitePendente: (exibirGitLab || exibirBitbucket) && !conta.Local && conta.SenhaHash is null);
 
             visiveis.Add(dados);
         }
@@ -112,34 +149,22 @@ public sealed class ServicoPainel(
         return visiveis;
     }
 
-    private bool PodeListarConta(Conta conta, string[] projetosIds, bool administradorGlobal)
+    private static bool PodeListarConta(Conta conta, ProjetoPainelDTO projeto, bool propriaConta)
     {
-        Conta usuario = sessao.Atual;
-        if (administradorGlobal || conta.Id == usuario.Id)
-        {
-            return true;
-        }
-
-        if (usuario.Perfil == Perfil.Solicitante)
+        if (projeto.Perfil == Perfil.Solicitante && !propriaConta)
         {
             return false;
         }
 
-        foreach (string projetoId in projetosIds)
-        {
-            if (permissoes.TemAcesso(conta, projetoId))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return conta.TodosProjetos || conta.ProjetosIds.Contains(projeto.Id);
     }
 
-    private IReadOnlyList<BranchPainelDTO> ListarBranches(Dictionary<string, Conta> contasPorId)
+    private IReadOnlyList<BranchPainelDTO> ListarBranches(
+        Dictionary<string, Conta> contasPorId,
+        IReadOnlyList<ProjetoPainelDTO> projetosPainel)
     {
         Conta usuario = sessao.Atual;
-        if (!modo.Local || usuario.Perfil == Perfil.Gestor)
+        if (!modo.Local)
         {
             return [];
         }
@@ -148,22 +173,35 @@ public sealed class ServicoPainel(
 
         foreach (BranchRevisao branch in RevisoesLocais.Branches)
         {
-            if (usuario.Perfil != Perfil.Administrador && branch.AutorId != usuario.Id)
-            {
-                continue;
-            }
-
             if (!contasPorId.TryGetValue(branch.AutorId, out Conta? autor))
             {
                 continue;
             }
 
-            if (!autor.Ativo || autor.Perfil == Perfil.Gestor)
+            List<string> projetosDaBranch = [];
+            foreach (ProjetoPainelDTO projeto in projetosPainel)
             {
-                continue;
+                if (!projeto.Local || projeto.Perfil == Perfil.Gestor)
+                {
+                    continue;
+                }
+
+                if (!projeto.PodeAdministrar && branch.AutorId != usuario.Id)
+                {
+                    continue;
+                }
+
+                if (permissoes.PodeSerAutor(autor, projeto.Id))
+                {
+                    projetosDaBranch.Add(projeto.Id);
+                }
             }
 
-            disponiveis.Add(new BranchPainelDTO(branch.Branch, branch.Titulo, branch.AutorId, autor.Nome));
+            if (projetosDaBranch.Count > 0)
+            {
+                disponiveis.Add(new BranchPainelDTO(
+                    branch.Branch, branch.Titulo, branch.AutorId, autor.Nome, projetosDaBranch));
+            }
         }
 
         return disponiveis;
@@ -173,7 +211,7 @@ public sealed class ServicoPainel(
         string[] projetosIds,
         CancellationToken token)
     {
-        if (sessao.Atual.Perfil != Perfil.Administrador)
+        if (projetosIds.Length == 0)
         {
             return [];
         }
@@ -200,19 +238,9 @@ public sealed class ServicoPainel(
         return entregasPainel;
     }
 
-    private ProjetoPainelDTO MontarProjeto(Projeto projeto)
+    private ProjetoPainelDTO MontarProjeto(Projeto projeto, Perfil perfil)
     {
-        bool podeAdministrar = permissoes.PodeAdministrar(sessao.Atual, projeto.Id);
-        ConexoesPainelDTO? conexoes = null;
-
-        if (podeAdministrar && !projeto.Local)
-        {
-            conexoes = new ConexoesPainelDTO(
-                Repositorio: git.Configurada(new AlvoRepositorio(projeto)),
-                Ia: revisor.Configurado,
-                Pipeline: pipeline.ChaveConfigurada(projeto.Id),
-                Email: email.Configurado);
-        }
+        bool podeAdministrar = perfil == Perfil.Administrador;
 
         List<RegraPainelDTO> regras = [];
 
@@ -241,15 +269,19 @@ public sealed class ServicoPainel(
             Versao: projeto.Versao,
             PodeAdministrar: podeAdministrar,
             EmailResponsavel: podeAdministrar ? projeto.EmailResponsavel : null,
-            Conexoes: conexoes,
-            Regras: regras);
+            Conexoes: null,
+            Regras: regras,
+            MonitoramentoAtivo: projeto.MonitoramentoAtivo,
+            Perfil: perfil,
+            ComentarNoGitLab: projeto.ComentarNoGitLab,
+            AprovarNoGitLab: projeto.AprovarNoGitLab);
     }
 
     private RevisaoPainelDTO MontarRevisao(RegistroRevisao registro, Dictionary<string, Conta> contasPorId)
     {
         Revisao revisao = registro.Revisao;
         SituacaoRevisao situacao = SituacaoRevisao.Calcular(revisao);
-        AutorRevisao usuario = permissoes.ObterAutor(sessao.Atual);
+        AutorRevisao usuario = permissoes.ObterAutor(sessao.Atual, revisao.ProjetoId);
 
         return new RevisaoPainelDTO(
             Id: revisao.Id,
@@ -279,7 +311,7 @@ public sealed class ServicoPainel(
         AutorRevisao usuario,
         string? verificacaoId = null)
     {
-        if (sessao.Atual.Perfil == Perfil.Gestor)
+        if (!permissoes.PodeSerAutor(sessao.Atual, revisao.ProjetoId))
         {
             return [];
         }

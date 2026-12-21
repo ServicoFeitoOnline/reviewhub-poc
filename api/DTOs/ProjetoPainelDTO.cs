@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ReviewHub.Dominio;
 
 namespace ReviewHub.DTOs;
 
@@ -14,4 +15,8 @@ public sealed record ProjetoPainelDTO(
     [property: JsonPropertyName("canAdmin")] bool PodeAdministrar,
     [property: JsonPropertyName("leadEmail")] string? EmailResponsavel,
     [property: JsonPropertyName("connections")] ConexoesPainelDTO? Conexoes,
-    [property: JsonPropertyName("rules")] IReadOnlyList<RegraPainelDTO> Regras);
+    [property: JsonPropertyName("rules")] IReadOnlyList<RegraPainelDTO> Regras,
+    [property: JsonPropertyName("monitoring")] bool MonitoramentoAtivo,
+    [property: JsonPropertyName("role")] Perfil Perfil,
+    [property: JsonPropertyName("commentOnGitLab")] bool ComentarNoGitLab,
+    [property: JsonPropertyName("approveOnGitLab")] bool AprovarNoGitLab);

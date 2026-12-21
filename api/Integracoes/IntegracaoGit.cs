@@ -11,7 +11,7 @@ internal sealed class IntegracaoGit(IConfiguration configuracao, ClienteHttpProv
 {
     private const string GitLab = "GitLab";
     private const string Bitbucket = "Bitbucket";
-    private const string UrlPadraoGitLab = "https://gitlab.com";
+    internal const string UrlPadraoGitLab = "https://gitlab.com";
     private const int QuantidadeMinimaSegmentos = 2;
 
     public bool Configurada(AlvoRepositorio alvo) => CriarConexao(alvo) is not null;

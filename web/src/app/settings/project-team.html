@@ -1,0 +1,86 @@
+@if (usuario().isOwner) {
+  <div class="acoes">
+    <span class="select">
+      <select
+        #seletor
+        aria-label="Vincular usuário existente"
+        [disabled]="!disponiveis().length"
+        (change)="vincular(seletor.value); seletor.value = ''"
+      >
+        <option value="" disabled selected>
+          {{ disponiveis().length ? 'Vincular usuário existente' : 'Todos os usuários ativos já têm acesso' }}
+        </option>
+        @for (conta of disponiveis(); track conta.id) {
+          <option [value]="conta.id">{{ conta.name }} · {{ conta.email }}</option>
+        }
+      </select>
+      <rh-icon name="chevron-down" [size]="16" />
+    </span>
+    <button type="button" class="btn primary" (click)="editor.set({ conta: null })">
+      <rh-icon name="mail" /> Convidar usuário
+    </button>
+  </div>
+} @else {
+  <p>O administrador global gerencia os vínculos e os convites da equipe.</p>
+}
+
+<div class="equipe" [class.editavel]="usuario().isOwner">
+  <div class="linha cabecalho">
+    <span>Usuário</span>
+    <span>Perfil</span>
+    <span>Identidade no {{ project().platform }}</span>
+    @if (usuario().isOwner) { <span>Ações</span> }
+  </div>
+  @for (membro of equipe(); track membro.conta.id) {
+    @let conta = membro.conta;
+    <div class="linha">
+      <div class="inline">
+        <span [class]="'avatar small a-' + conta.id">{{ iniciais(conta.name) }}</span>
+        <div>
+          <strong>{{ conta.name }}</strong>
+          @if (conta.id === usuario().id) { <span class="ins-current">Você</span> }
+          @if (conta.email) { <small>{{ conta.email }}</small> }
+          @if (!conta.active) {
+            <small>Conta inativa</small>
+          } @else if (conta.invitationPending) {
+            <small class="aviso">Convite pendente</small>
+          }
+        </div>
+      </div>
+      <div>
+        <span class="inline"><rh-icon [name]="membro.perfil.icon" [size]="16" />{{ membro.perfil.label }}</span>
+        @if (conta.allProjects) { <small>Todos os projetos</small> }
+      </div>
+      <div>
+        @if (membro.identidade) {
+          {{ membro.identidade }}
+        } @else if (membro.identidadePendente) {
+          <span class="inline aviso"><rh-icon name="triangle-alert" [size]="15" /> Identidade pendente</span>
+          <small>Necessária para reconhecer o autor dos PRs.</small>
+        } @else {
+          <small>Sem vínculo</small>
+        }
+      </div>
+      @if (usuario().isOwner && conta.id !== usuario().id) {
+        <button
+          class="btn secondary"
+          type="button"
+          [attr.aria-label]="'Editar acesso de ' + conta.name"
+          (click)="editor.set({ conta })"
+        >
+          <rh-icon name="pencil" [size]="15" /> Editar
+        </button>
+      }
+    </div>
+  } @empty {
+    <p>Nenhum usuário vinculado ao projeto.</p>
+  }
+</div>
+
+@if (editor(); as atual) {
+  <app-account-editor
+    [account]="atual.conta"
+    [projectId]="project().id"
+    (dismiss)="editor.set(null)"
+  />
+}

@@ -1,150 +1,79 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  input,
-  linkedSignal,
-  output,
-  signal,
-} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Workspace, errorMessage } from '../core/workspace';
+import { Router } from '@angular/router';
 import { Project, ProjectInput } from '../core/models';
+import { Workspace, errorMessage } from '../core/workspace';
 import { AppDialog } from '../shared/dialog';
 import { Icon } from '../shared/icon';
 
 @Component({
   selector: 'rh-project-editor',
+  imports: [FormsModule, NgTemplateOutlet, AppDialog, Icon],
+  templateUrl: './project-editor.html',
+  styleUrl: './project-editor.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, AppDialog, Icon],
-  template: `
-    <app-dialog
-      [title]="project() ? 'Editar projeto' : 'Novo projeto'"
-      icon="check"
-      [busy]="busy()"
-      [wide]="true"
-      [error]="error()"
-      confirmLabel="Salvar projeto"
-      (confirm)="save()"
-      (dismiss)="dismiss.emit()"
-    >
-      <div class="form-grid">
-        <label class="field">
-          <span>Nome do projeto</span>
-          <input
-            required
-            maxlength="120"
-            name="name"
-            [(ngModel)]="draft().name"
-            placeholder="Portal do Cliente"
-          />
-        </label>
-        <label class="field">
-          <span>Identificador</span>
-          <input
-            required
-            maxlength="40"
-            name="id"
-            pattern="[a-z][a-z0-9\\-]{1,39}"
-            placeholder="portal-cliente"
-            [disabled]="!!project()"
-            [(ngModel)]="draft().id"
-          />
-        </label>
-        <label class="field">
-          <span>Plataforma</span>
-          <span class="select"
-            ><select name="platform" [disabled]="!!project()" [(ngModel)]="draft().platform">
-              <option>GitLab</option>
-              <option>Bitbucket</option></select
-            ><rh-icon name="chevron-down" [size]="16"
-          /></span>
-        </label>
-        <label class="field">
-          <span>Repositório</span>
-          <input
-            required
-            maxlength="120"
-            name="repository"
-            [disabled]="!!project()"
-            [(ngModel)]="draft().repository"
-            placeholder="equipe/projeto"
-          />
-        </label>
-        <label class="field">
-          <span>Pipeline</span>
-          <input
-            required
-            maxlength="120"
-            name="pipeline"
-            [(ngModel)]="draft().pipeline"
-            placeholder="GitLab CI"
-          />
-        </label>
-        <label class="field">
-          <span>Tecnologia</span>
-          <input required maxlength="120" name="tech" [(ngModel)]="draft().tech" placeholder="C# / .NET" />
-        </label>
-      </div>
-      <label class="field">
-        <span>E-mail do responsável técnico</span>
-        <input required type="email" name="lead" maxlength="254" [(ngModel)]="draft().leadEmail" />
-      </label>
-      @if (!project()) {
-        <small class="note"
-          ><rh-icon name="info" [size]="15" />Após o cadastro, configure as credenciais no servidor e os
-          webhooks na plataforma.</small
-        >
-      }
-    </app-dialog>
-  `,
-  styles: `
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-    .form-grid .field {
-      margin: 0;
-      min-width: 0;
-    }
-    @media (max-width: 500px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  `,
 })
 export class ProjectEditor {
-  private readonly workspace = inject(Workspace);
+  protected readonly workspace = inject(Workspace);
+  private readonly router = inject(Router);
   readonly project = input.required<Project | null>();
+  readonly modelo = input<Project | null>(null);
+  readonly embedded = input(false);
   readonly dismiss = output<void>();
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly draft = linkedSignal<ProjectInput>(() => {
-    const project = this.project();
-    return {
-      id: project?.id ?? '',
-      name: project?.name ?? '',
-      platform: project?.platform ?? 'GitLab',
-      repository: project?.repository ?? '',
-      pipeline: project?.pipeline ?? '',
-      tech: project?.tech ?? '',
-      leadEmail: project?.leadEmail ?? '',
-      version: project?.version ?? null,
-    };
+
+  // A atualização periódica do painel não deve apagar uma edição em andamento.
+  protected readonly draft = linkedSignal<Project | null, ProjectInput>({
+    source: this.project,
+    computation: (projeto, anterior) => {
+      if (anterior && anterior.source?.id === projeto?.id && anterior.source?.version === projeto?.version) {
+        return anterior.value;
+      }
+
+      const modelo = this.modelo();
+      return {
+        id: projeto?.id ?? '',
+        name: projeto?.name ?? modelo?.name ?? '',
+        platform: projeto?.platform ?? modelo?.platform ?? 'GitLab',
+        repository: projeto?.repository ?? '',
+        pipeline: projeto?.pipeline ?? modelo?.pipeline ?? '',
+        tech: projeto?.tech ?? modelo?.tech ?? '',
+        leadEmail: projeto?.leadEmail ?? '',
+        version: projeto?.version ?? null,
+        monitoring: projeto?.repository ? projeto.monitoring : true,
+        commentOnGitLab: projeto?.commentOnGitLab ?? false,
+        approveOnGitLab: projeto?.approveOnGitLab ?? false,
+      };
+    },
   });
 
-  protected async save(): Promise<void> {
-    if (this.busy()) return;
+  protected async salvar(): Promise<void> {
+    if (this.busy() || !this.workspace.user().isOwner) return;
+
+    const dados = this.draft();
+    const novo = !this.project();
+    const vinculado = !this.project()?.local && !!dados.repository.trim();
+    const gitLab = vinculado && dados.platform === 'GitLab';
+
     this.busy.set(true);
+    this.error.set('');
     try {
-      await this.workspace.saveProject(this.draft());
-      if (!this.project()) this.workspace.projectId.set(this.draft().id);
+      await this.workspace.saveProject({
+        ...dados,
+        monitoring: vinculado && dados.monitoring,
+        commentOnGitLab: gitLab && dados.commentOnGitLab,
+        approveOnGitLab: gitLab && dados.approveOnGitLab,
+      });
       this.workspace.notify('Projeto salvo.');
       this.dismiss.emit();
-    } catch (error) {
-      this.error.set(errorMessage(error));
+      if (novo) {
+        this.workspace.projectId.set(dados.id.trim());
+        await this.router.navigate(['/projetos', dados.id.trim(), 'configuracao']);
+      }
+    } catch (erro) {
+      this.error.set(errorMessage(erro));
     } finally {
       this.busy.set(false);
     }

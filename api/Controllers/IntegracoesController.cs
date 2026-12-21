@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ReviewHub.DTOs;
+using ReviewHub.Filtros;
 using ReviewHub.Servicos.Interfaces;
 
 namespace ReviewHub.Controllers;
 
 // Esses endpoints recebem eventos dos provedores, sem o cookie de um usuário.
 [ApiController]
+[IntegracaoPendente]
 [AllowAnonymous]
 [Route("api/hooks/{id}")]
 public sealed class IntegracoesController(IServicoPipeline pipeline, IServicoWebhook webhook) : ControllerBase

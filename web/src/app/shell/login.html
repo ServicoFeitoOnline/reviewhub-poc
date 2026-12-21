@@ -1,0 +1,58 @@
+<main class="login">
+  <section class="card">
+    <div class="login-brand"><img src="assets/brand.svg" alt="eLaw" />ReviewHub</div>
+    <form (ngSubmit)="continuar()">
+      @if (workspace.linkSenha(); as link) {
+        <h1>{{ link.convite ? 'Criar minha senha' : 'Redefinir minha senha' }}</h1>
+        <p class="instrucao">Depois de salvar, entre com seu e-mail e a nova senha.</p>
+        <rh-campos-senha />
+      } @else if (recuperar()) {
+        <h1>Recuperar senha</h1>
+        <p class="ref" role="status">Envio do link por e-mail · Aguarda implementação.</p>
+        @if (workspace.localAccounts().length) {
+          <p class="instrucao">Peça ao administrador global um link de recuperação. Ele é válido por uma hora.</p>
+        }
+      } @else {
+        <h1>Acessar o ReviewHub</h1>
+        @if (mensagem()) {
+          <p class="ref" role="status">{{ mensagem() }}</p>
+        }
+        <label class="field">
+          <span>E-mail</span>
+          <input type="email" required [(ngModel)]="email" name="email" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>Senha</span>
+          <input
+            required
+            type="password"
+            [(ngModel)]="senha"
+            name="password"
+            autocomplete="current-password"
+          />
+        </label>
+      }
+      @if (erro()) {
+        <p role="alert">{{ erro() }}</p>
+      }
+      @if (!recuperar()) {
+        <button class="btn primary wide" type="submit" [disabled]="aguardando()">
+          {{ aguardando() ? 'Aguarde…' : rotuloAcao() }}
+        </button>
+      }
+      <button type="button" class="alternar" [disabled]="aguardando()" (click)="alternarFormulario()">
+        {{ recuperar() || workspace.linkSenha() ? 'Voltar ao login' : 'Esqueci minha senha' }}
+      </button>
+      @if (workspace.localAccounts().length && !recuperar() && !workspace.linkSenha()) {
+        <details>
+          <summary>Contas neste dispositivo</summary>
+          @for (person of workspace.localAccounts(); track person.id) {
+            <button type="button" class="option" (click)="continuar(person.id)" [disabled]="aguardando()">
+              <rh-icon name="user-round" /> {{ person.name }}
+            </button>
+          }
+        </details>
+      }
+    </form>
+  </section>
+</main>

@@ -8,7 +8,9 @@ public sealed class Conta
     public Perfil Perfil { get; set; }
     public bool TodosProjetos { get; set; }
     public string[] ProjetosIds { get; set; } = [];
+    public Dictionary<string, Perfil> PerfilPorProjeto { get; set; } = [];
     public bool Ativo { get; set; } = true;
+    public bool Local { get; init; }
     public string? SenhaHash { get; set; }
     public string? GitLab { get; set; }
     public string? Bitbucket { get; set; }

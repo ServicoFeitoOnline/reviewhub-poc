@@ -5,8 +5,7 @@ fieldset {
   padding: 0;
 }
 
-.identity-fields,
-.project-list {
+.identity-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -43,12 +42,30 @@ legend {
 
 .project-list {
   margin-top: 6px;
-  max-height: 135px;
+  max-height: 198px;
   overflow: auto;
-  padding: 8px 12px;
+  padding: 4px 12px;
   background: var(--bg);
   border-radius: 7px;
-  gap: 1px 8px;
+}
+.project-role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding-block: 5px;
+}
+.project-role + .project-role {
+  border-top: 1px solid var(--line);
+}
+.project-role .choice {
+  flex: 1;
+  min-width: 0;
+}
+.project-role select {
+  font-size: 12px;
+  height: 34px;
+  min-width: 152px;
 }
 
 details {
@@ -68,9 +85,31 @@ summary {
   background: #fff5df;
   border-radius: 7px;
 }
+.link-acesso {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--brand);
+  font-weight: 500;
+  font-size: 13px;
+}
+.link-acesso:hover {
+  text-decoration: underline;
+}
 @media (max-width: 500px) {
-  .identity-fields,
-  .project-list {
+  .identity-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .project-role {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .project-role .choice {
+    flex-basis: 100%;
+  }
+  .project-role .select {
+    margin-left: 24px;
+    flex-grow: 1;
   }
 }

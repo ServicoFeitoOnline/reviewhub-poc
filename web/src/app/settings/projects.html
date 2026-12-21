@@ -4,7 +4,7 @@
     <p>Repositórios, pipelines e entregas do ReviewHub.</p>
   </div>
   @if (store.user().isOwner) {
-    <button class="btn primary" (click)="edit.set('new')"><rh-icon name="plus" />Novo projeto</button>
+    <button class="btn primary" (click)="criando.set(true)"><rh-icon name="plus" />Novo projeto</button>
   }
 </div>
 
@@ -15,17 +15,10 @@
         <app-platform-logo [platform]="project.platform" />
         <div>
           <h3>{{ project.name }}</h3>
-          <small>{{ project.platform }} · {{ project.repository }}</small>
+          <small>{{ project.platform }} · {{ project.repository || 'Sem repositório vinculado' }}</small>
         </div>
-        @if (store.user().isOwner) {
-          <button
-            class="ic"
-            (click)="edit.set(project)"
-            [attr.aria-label]="'Editar ' + project.name"
-            title="Editar projeto"
-          >
-            <rh-icon name="pencil" />
-          </button>
+        @if (project.repository && !project.local) {
+          <span class="estado">Integração pendente</span>
         }
       </div>
       <div class="details">
@@ -35,17 +28,12 @@
           <span><rh-icon name="mail" [size]="16" />{{ project.leadEmail }}</span>
         }
       </div>
-      @if (project.connections; as connectionsState) {
-        <rh-project-connections [projectId]="project.id" [configuration]="connectionsState" />
-        <details>
-          <summary>Endereços de integração</summary>
-          <small>Webhook do repositório</small>
-          <code>POST /api/hooks/{{ project.id }}/repository</code>
-          <small>Resultados da pipeline</small>
-          <code>POST /api/hooks/{{ project.id }}/ci</code>
-        </details>
-      }
       <div class="links">
+        @if (project.canAdmin) {
+          <a [routerLink]="['/projetos', project.id, 'configuracao']">
+            <rh-icon name="settings" [size]="15" />Configurar projeto
+          </a>
+        }
         <a routerLink="/pull-requests" (click)="store.projectId.set(project.id)"
           >Pull requests <rh-icon name="arrow-right" [size]="15"
         /></a>
@@ -62,7 +50,7 @@
     </div>
   }
 </div>
-@if (store.user().role === 'admin') {
+@if (podeVerEntregas()) {
   <section class="card ins-box">
     <div class="ins-pad">
       <h2 class="ins-label"><rh-icon name="history" />Entregas recentes</h2>
@@ -84,18 +72,13 @@
         } @else if (job.prNumber) {
           <span>PR #{{ job.prNumber }}</span>
         }
-        <span [class.error]="job.state === 'failed'">{{ statusNames[job.state] }}</span>
-        @if (job.state === 'failed') {
-          <button class="btn secondary" (click)="retry(job.id)" [disabled]="retrying() !== null">
-            <rh-icon name="refresh-cw" [size]="15" />Tentar novamente
-          </button>
-        }
+        <span>{{ job.state === 'delivered' || job.state === 'superseded' ? statusNames[job.state] : 'Aguarda implementação' }}</span>
       </div>
     } @empty {
       <p class="nothing">Nenhuma entrega registrada para os projetos selecionados.</p>
     }
   </section>
 }
-@if (edit(); as selected) {
-  <rh-project-editor [project]="selected === 'new' ? null : selected" (dismiss)="edit.set(null)" />
+@if (criando()) {
+  <rh-project-editor [project]="null" (dismiss)="criando.set(false)" />
 }

@@ -19,6 +19,9 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
                    p."Pipeline",
                    p."LeadEmail" AS "EmailResponsavel",
                    p."Local",
+                   p."Monitoring" AS "MonitoramentoAtivo",
+                   p."CommentOnGitLab" AS "ComentarNoGitLab",
+                   p."ApproveOnGitLab" AS "AprovarNoGitLab",
                    p."Version" AS "Versao"
               FROM "Projects" p
              WHERE p."Id" = @Id
@@ -39,6 +42,9 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
                    p."Pipeline",
                    p."LeadEmail" AS "EmailResponsavel",
                    p."Local",
+                   p."Monitoring" AS "MonitoramentoAtivo",
+                   p."CommentOnGitLab" AS "ComentarNoGitLab",
+                   p."ApproveOnGitLab" AS "AprovarNoGitLab",
                    p."Version" AS "Versao",
                    r."ProjectId" AS "ProjetoId",
                    r."Code" AS "Codigo",
@@ -81,6 +87,9 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
                    p."Pipeline",
                    p."LeadEmail" AS "EmailResponsavel",
                    p."Local",
+                   p."Monitoring" AS "MonitoramentoAtivo",
+                   p."CommentOnGitLab" AS "ComentarNoGitLab",
+                   p."ApproveOnGitLab" AS "AprovarNoGitLab",
                    p."Version" AS "Versao",
                    r."ProjectId" AS "ProjetoId",
                    r."Code" AS "Codigo",
@@ -138,8 +147,9 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
             SELECT EXISTS (
                 SELECT 1
                   FROM "Projects"
-                 WHERE "Platform" = @Plataforma
-                   AND "Repository" = @Repositorio
+                 WHERE NOT "Local"
+                   AND "Platform" = @Plataforma
+                   AND lower("Repository") = lower(@Repositorio)
             )
             """;
 
@@ -156,9 +166,11 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
     {
         const string inserirProjeto = """
             INSERT INTO "Projects" ("Id", "Name", "Tech", "Platform", "Repository",
-                                    "Pipeline", "LeadEmail", "Local", "Version")
+                                    "Pipeline", "LeadEmail", "Local", "Version",
+                                    "Monitoring", "CommentOnGitLab", "ApproveOnGitLab")
             VALUES (@Id, @Nome, @Tecnologia, @Plataforma, @Repositorio,
-                    @Pipeline, @EmailResponsavel, @Local, @Versao)
+                    @Pipeline, @EmailResponsavel, @Local, @Versao,
+                    @MonitoramentoAtivo, @ComentarNoGitLab, @AprovarNoGitLab)
             """;
 
         const string inserirRegras = """
@@ -181,6 +193,11 @@ public sealed class RepositorioProjetos(NpgsqlConnection conexao) : IRepositorio
             UPDATE "Projects"
                SET "Name" = @Nome,
                    "Tech" = @Tecnologia,
+                   "Platform" = @Plataforma,
+                   "Repository" = @Repositorio,
+                   "Monitoring" = @MonitoramentoAtivo,
+                   "CommentOnGitLab" = @ComentarNoGitLab,
+                   "ApproveOnGitLab" = @AprovarNoGitLab,
                    "Pipeline" = @Pipeline,
                    "LeadEmail" = @EmailResponsavel,
                    "Version" = gen_random_uuid()

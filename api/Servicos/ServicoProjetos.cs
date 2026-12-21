@@ -9,15 +9,21 @@ namespace ReviewHub.Servicos;
 public sealed class ServicoProjetos(
     IServicoSessao sessao,
     IServicoPermissoes permissoes,
-    IRepositorioProjetos projetos) : IServicoProjetos
+    IRepositorioProjetos projetos,
+    IConfiguration configuracao) : IServicoProjetos
 {
     public async Task SalvarAsync(EdicaoProjetoDTO dados, CancellationToken token)
     {
         sessao.ExigirAdministradorGlobal();
 
         string id = Validacao.Obrigatorio(dados.Id, "o identificador");
-        string repositorio = Validacao.Obrigatorio(dados.Repositorio, "o repositório");
-        ValidarOrigem(id, dados.Plataforma, repositorio);
+        if (!Validacao.IdentificadorProjeto().IsMatch(id))
+        {
+            throw new RegraNegocioException("Use letras minúsculas, números e hífens no identificador.");
+        }
+
+        string? servidor = configuracao[$"Integrations:Projects:{id}:BaseUrl"];
+        string repositorio = EnderecoRepositorio.ObterCaminho(dados.Plataforma, dados.Repositorio, servidor);
 
         string nome = Validacao.Obrigatorio(dados.Nome, "o nome");
         string tecnologia = Validacao.Obrigatorio(dados.Tecnologia, "a tecnologia");
@@ -26,18 +32,29 @@ public sealed class ServicoProjetos(
 
         Projeto? projeto = await projetos.ObterAsync(id, token);
 
+        if (projeto is null && dados.Versao is not null)
+        {
+            throw new DadosDesatualizadosException();
+        }
+
+        if (projeto is not null && dados.Versao is null)
+        {
+            throw new RegraNegocioException("Este identificador já está em uso.");
+        }
+
+        if (projeto?.Versao != dados.Versao)
+        {
+            throw new DadosDesatualizadosException();
+        }
+
+        bool novoVinculo = string.IsNullOrEmpty(projeto?.Repositorio) && repositorio.Length > 0;
+        if (novoVinculo && await projetos.ExisteRepositorioAsync(dados.Plataforma, repositorio, token))
+        {
+            throw new RegraNegocioException("Já existe um projeto para esse repositório.");
+        }
+
         if (projeto is null)
         {
-            if (dados.Versao is not null)
-            {
-                throw new DadosDesatualizadosException();
-            }
-
-            if (await projetos.ExisteRepositorioAsync(dados.Plataforma, repositorio, token))
-            {
-                throw new RegraNegocioException("Já existe um projeto para esse repositório.");
-            }
-
             projeto = new Projeto
             {
                 Id = id,
@@ -50,21 +67,13 @@ public sealed class ServicoProjetos(
                 Regras = CatalogoRegras.ParaProjeto(id)
             };
 
+            ConfigurarMonitoramento(projeto, dados, novoVinculo);
             await projetos.InserirAsync(projeto, token);
             return;
         }
 
-        if (dados.Versao is null)
-        {
-            throw new RegraNegocioException("Este identificador já está em uso.");
-        }
-
-        if (dados.Versao != projeto.Versao)
-        {
-            throw new DadosDesatualizadosException();
-        }
-
-        if (projeto.Plataforma != dados.Plataforma || projeto.Repositorio != repositorio)
+        bool mudouOrigem = projeto.Plataforma != dados.Plataforma || projeto.Repositorio != repositorio;
+        if (mudouOrigem && (projeto.Local || projeto.Repositorio.Length > 0))
         {
             throw new RegraNegocioException("Cadastre um novo projeto para usar outro repositório.");
         }
@@ -73,8 +82,25 @@ public sealed class ServicoProjetos(
         projeto.EmailResponsavel = emailResponsavel;
         projeto.Pipeline = pipeline;
         projeto.Tecnologia = tecnologia;
+        projeto.Plataforma = dados.Plataforma;
+        projeto.Repositorio = repositorio;
+        ConfigurarMonitoramento(projeto, dados, novoVinculo);
 
         await projetos.AtualizarAsync(projeto, token);
+    }
+
+    private static void ConfigurarMonitoramento(Projeto projeto, EdicaoProjetoDTO dados, bool novoVinculo)
+    {
+        bool vinculado = !projeto.Local && projeto.Repositorio.Length > 0;
+        bool gitLab = vinculado && projeto.Plataforma == "GitLab";
+        if (!gitLab && (dados.ComentarNoGitLab == true || dados.AprovarNoGitLab == true))
+        {
+            throw new RegraNegocioException("Vincule um repositório GitLab antes de ativar o robô.");
+        }
+
+        projeto.MonitoramentoAtivo = vinculado && (dados.MonitoramentoAtivo ?? (novoVinculo || projeto.MonitoramentoAtivo));
+        projeto.ComentarNoGitLab = gitLab && (dados.ComentarNoGitLab ?? projeto.ComentarNoGitLab);
+        projeto.AprovarNoGitLab = gitLab && (dados.AprovarNoGitLab ?? projeto.AprovarNoGitLab);
     }
 
     public async Task SalvarRegraAsync(
@@ -134,24 +160,5 @@ public sealed class ServicoProjetos(
         }
 
         throw new RegraNegocioException("Mantenha ao menos uma regra de IA ativa.");
-    }
-
-    private static void ValidarOrigem(string id, string plataforma, string repositorio)
-    {
-        if (!Validacao.IdentificadorProjeto().IsMatch(id))
-        {
-            throw new RegraNegocioException("Use letras minúsculas, números e hífens no identificador.");
-        }
-
-        bool plataformaValida = plataforma is "GitLab" or "Bitbucket";
-        bool caminhoValido = Validacao.CaminhoRepositorio().IsMatch(repositorio);
-        bool temSubgrupo = repositorio.IndexOf('/') != repositorio.LastIndexOf('/');
-        bool bitbucketComSubgrupo = plataforma == "Bitbucket" && temSubgrupo;
-
-        if (!plataformaValida || !caminhoValido || bitbucketComSubgrupo)
-        {
-            throw new RegraNegocioException(
-                "Informe a plataforma e o caminho do repositório, como equipe/projeto.");
-        }
     }
 }

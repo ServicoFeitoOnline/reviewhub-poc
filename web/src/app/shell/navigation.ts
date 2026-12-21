@@ -12,6 +12,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Workspace, errorMessage, roleNames } from '../core/workspace';
 import { Icon } from '../shared/icon';
 import { initials } from '../reviews/review-labels';
+import { AlterarSenha } from './alterar-senha';
 
 type Menu = 'scope' | 'account' | 'people' | 'alerts' | '';
 const MOBILE_QUERY = '(max-width: 1000px)';
@@ -26,7 +27,7 @@ const projectIcons: Record<string, string> = {
 
 @Component({
   selector: 'rh-navigation',
-  imports: [DatePipe, Icon, RouterLink, RouterLinkActive],
+  imports: [DatePipe, Icon, RouterLink, RouterLinkActive, AlterarSenha],
   templateUrl: './navigation.html',
   styleUrl: './navigation.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +42,15 @@ export class Navigation implements OnInit, OnDestroy {
   protected readonly initials = initials;
   protected readonly roleNames = roleNames;
   protected readonly user = this.store.user;
+  protected readonly nomePerfil = computed(() => {
+    const perfil = this.store.perfilEmExibicao();
+    return perfil ? roleNames[perfil] : 'Perfil por projeto';
+  });
   protected readonly menu = signal<Menu>('');
+  protected readonly exibirSenha = signal(false);
+  protected readonly usaSenha = computed(() =>
+    !this.store.localAccounts().some((conta) => conta.id === this.user().id),
+  );
   protected readonly refreshing = signal(false);
   protected readonly markingRead = signal(false);
   protected readonly current = computed(() =>
@@ -127,6 +136,15 @@ export class Navigation implements OnInit, OnDestroy {
   protected async selectProject(id: string): Promise<void> {
     this.close();
     this.store.projectId.set(id);
+    if (this.router.url.startsWith('/projetos/')) {
+      const projeto = this.store.projects().find((item) => item.id === id);
+      if (projeto?.canAdmin) {
+        await this.router.navigate(['/projetos', id, 'configuracao']);
+      } else {
+        await this.router.navigateByUrl('/projetos');
+      }
+      return;
+    }
     if (this.router.url.startsWith('/pull-requests/')) await this.router.navigateByUrl('/pull-requests');
   }
 

@@ -1,0 +1,127 @@
+@if (embedded()) {
+  <form ngNativeValidate (ngSubmit)="salvar()" [attr.aria-busy]="busy()">
+    <ng-container *ngTemplateOutlet="campos" />
+    @if (error()) {
+      <p class="erro" role="alert">{{ error() }}</p>
+    }
+    @if (workspace.user().isOwner) {
+      <div class="rodape">
+        <button class="btn primary" type="submit" [disabled]="busy()">
+          <rh-icon name="check" [size]="16" />{{ busy() ? 'Salvando…' : 'Salvar alterações' }}
+        </button>
+      </div>
+    } @else {
+      <small>Somente o administrador global pode alterar o cadastro e as permissões do robô.</small>
+    }
+  </form>
+} @else {
+  <app-dialog
+    [title]="project() ? 'Editar projeto' : 'Novo projeto'"
+    icon="check"
+    [busy]="busy()"
+    [wide]="true"
+    [error]="error()"
+    confirmLabel="Salvar projeto"
+    (confirm)="salvar()"
+    (dismiss)="dismiss.emit()"
+  >
+    <ng-container *ngTemplateOutlet="campos" />
+  </app-dialog>
+}
+
+<ng-template #campos>
+  <fieldset [disabled]="busy() || !workspace.user().isOwner">
+    @if (modelo()) {
+      <p class="aviso">Escolha outro identificador. Os PRs, acessos e regras do projeto local ficam separados.</p>
+    }
+    <div class="grade">
+      <label class="field">
+        <span>Nome do projeto</span>
+        <input required maxlength="120" name="name" [(ngModel)]="draft().name" placeholder="Portal do Cliente" />
+      </label>
+      <label class="field">
+        <span>Identificador</span>
+        <input
+          required
+          maxlength="40"
+          name="id"
+          pattern="[a-z][a-z0-9\-]{1,39}"
+          placeholder="portal-cliente"
+          [disabled]="!!project()"
+          [(ngModel)]="draft().id"
+        />
+      </label>
+      <label class="field">
+        <span>Tecnologia</span>
+        <input required maxlength="120" name="tech" [(ngModel)]="draft().tech" placeholder="C# / .NET" />
+      </label>
+      <label class="field">
+        <span>E-mail do responsável técnico</span>
+        <input required type="email" name="lead" maxlength="254" [(ngModel)]="draft().leadEmail" />
+      </label>
+    </div>
+
+    <h3><rh-icon name="git-branch" [size]="17" />Repositório e pipeline</h3>
+    <div class="grade">
+      <label class="field">
+        <span>Plataforma</span>
+        <span class="select">
+          <select name="platform" [disabled]="!!project()?.repository" [(ngModel)]="draft().platform">
+            <option>GitLab</option>
+            <option>Bitbucket</option>
+          </select>
+          <rh-icon name="chevron-down" [size]="16" />
+        </span>
+      </label>
+      <label class="field">
+        <span>Pipeline</span>
+        <input required maxlength="120" name="pipeline" [(ngModel)]="draft().pipeline" placeholder="GitLab CI" />
+      </label>
+    </div>
+    <label class="field">
+      <span>{{ project()?.repository ? 'Repositório' : 'URL ou caminho do repositório' }}</span>
+      <input
+        maxlength="512"
+        name="repository"
+        [disabled]="!!project()?.repository"
+        [(ngModel)]="draft().repository"
+        [placeholder]="draft().platform === 'GitLab' ? 'https://gitlab.com/equipe/projeto' : 'https://bitbucket.org/equipe/projeto'"
+      />
+      @if (!project()?.repository) {
+        <small>Use a URL HTTPS sem credenciais ou equipe/projeto. Deixe em branco para vincular depois.</small>
+      } @else if (project()?.local) {
+        <small>O projeto local mantém as revisões de exemplo separadas das integrações reais.</small>
+      } @else {
+        <small>Para preservar o histórico, cada projeto permanece vinculado ao mesmo repositório.</small>
+      }
+    </label>
+
+    @if (!project()?.local && draft().repository.trim()) {
+      <div class="opcoes">
+        <p class="preferencias">
+          <rh-icon name="clock-3" [size]="16" />
+          Integração externa · Aguarda implementação. Salvar registra apenas as preferências.
+        </p>
+        <label>
+          <input type="checkbox" name="monitoring" [(ngModel)]="draft().monitoring" />
+          <span>
+            Monitorar pull requests
+          </span>
+        </label>
+        @if (draft().platform === 'GitLab') {
+          <label>
+            <input type="checkbox" name="commentOnGitLab" [(ngModel)]="draft().commentOnGitLab" />
+            <span>Publicar o parecer do robô no GitLab</span>
+          </label>
+          <label>
+            <input type="checkbox" name="approveOnGitLab" [(ngModel)]="draft().approveOnGitLab" />
+            <span>
+              Aprovar merge requests pelo GitLab
+              <small>A aprovação prevista não executa o merge.</small>
+            </span>
+          </label>
+        }
+      </div>
+    }
+  </fieldset>
+</ng-template>

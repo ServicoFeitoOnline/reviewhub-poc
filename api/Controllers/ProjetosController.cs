@@ -6,7 +6,7 @@ namespace ReviewHub.Controllers;
 
 [ApiController]
 [Route("api/projects")]
-public sealed class ProjetosController(IServicoProjetos projetos, IServicoConexoes conexoes) : ControllerBase
+public sealed class ProjetosController(IServicoProjetos projetos) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> SalvarAsync(EdicaoProjetoDTO dados, CancellationToken token)
@@ -16,9 +16,13 @@ public sealed class ProjetosController(IServicoProjetos projetos, IServicoConexo
     }
 
     [HttpPost("{id}/connections/test")]
-    public async Task<ActionResult<IReadOnlyList<ResultadoConexaoDTO>>> TestarConexoesAsync(
-        string id, CancellationToken token) =>
-        Ok(await conexoes.TestarAsync(id, token));
+    [HttpPut("{id}/credentials")]
+    [HttpPost("{id}/gitlab/webhook")]
+    [HttpPost("{id}/gitlab/import")]
+    public IActionResult IntegracaoPendente()
+    {
+        return StatusCode(StatusCodes.Status501NotImplemented, new { message = "Aguarda implementação." });
+    }
 
     [HttpPut("{id}/rules/{codigo}")]
     public async Task<IActionResult> SalvarRegraAsync(

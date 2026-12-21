@@ -49,7 +49,7 @@ public sealed class ServicoSincronizacaoTests
         ServicoPermissoes permissoes = new();
         Verificacao iaAprovada = new("ai-ok", OrigemVerificacao.IA, EstadoRevisao.Aprovado,
             "IA", "Revisão concluída", "Nenhuma divergência.");
-        Revisao aprovada = FluxoRevisao.Criar(1, ProjetoId, permissoes.ObterAutor(autora), Pr.Titulo, Pr.Branch,
+        Revisao aprovada = FluxoRevisao.Criar(1, ProjetoId, permissoes.ObterAutor(autora, ProjetoId), Pr.Titulo, Pr.Branch,
             Pr.Destino, Sha, [CiAprovada, iaAprovada], DateTimeOffset.UnixEpoch, IdExterno, Pr.Url);
         registro = new RegistroRevisao(aprovada) { ExecucaoAplicada = ExecucaoInicial };
 

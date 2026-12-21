@@ -58,7 +58,8 @@ public sealed class ServicoSessao(
 
         foreach (Conta conta in contasLocais)
         {
-            perfis.Add(new ContaLocalDTO(conta.Id, conta.Nome, conta.Perfil));
+            bool perfisDistintos = conta.PerfilPorProjeto.Values.Any(perfil => perfil != conta.Perfil);
+            perfis.Add(new ContaLocalDTO(conta.Id, conta.Nome, conta.Perfil, perfisDistintos));
         }
 
         return new DadosSessaoDTO(autenticado, perfis);
@@ -70,7 +71,7 @@ public sealed class ServicoSessao(
         {
             Conta? contaLocal = await contas.ObterAsync(credenciais.IdLocal, token);
 
-            if (contaLocal is null || !contaLocal.Ativo || contaLocal.SenhaHash is not null)
+            if (contaLocal is null || !contaLocal.Local || !contaLocal.Ativo || contaLocal.SenhaHash is not null)
             {
                 return null;
             }

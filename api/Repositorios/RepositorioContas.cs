@@ -1,4 +1,6 @@
 using System.Data;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
 using ReviewHub.Dados;
@@ -10,6 +12,11 @@ namespace ReviewHub.Repositorios;
 
 public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioContas
 {
+    private static readonly JsonSerializerOptions OpcoesPerfil = new()
+    {
+        Converters = { new JsonStringEnumConverter<Perfil>(allowIntegerValues: false) }
+    };
+
     public async Task<Conta?> ObterAsync(string id, CancellationToken token)
     {
         const string sql = """
@@ -19,7 +26,9 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "Role" AS "Perfil",
                    "AllProjects" AS "TodosProjetos",
                    "ProjectIds" AS "ProjetosIds",
+                   "ProjectRoles"::text AS "PerfilPorProjeto",
                    "Active" AS "Ativo",
+                   "Local",
                    "PasswordHash" AS "SenhaHash",
                    "GitLab",
                    "Bitbucket",
@@ -43,7 +52,9 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "Role" AS "Perfil",
                    "AllProjects" AS "TodosProjetos",
                    "ProjectIds" AS "ProjetosIds",
+                   "ProjectRoles"::text AS "PerfilPorProjeto",
                    "Active" AS "Ativo",
+                   "Local",
                    "PasswordHash" AS "SenhaHash",
                    "GitLab",
                    "Bitbucket",
@@ -67,7 +78,9 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "Role" AS "Perfil",
                    "AllProjects" AS "TodosProjetos",
                    "ProjectIds" AS "ProjetosIds",
+                   "ProjectRoles"::text AS "PerfilPorProjeto",
                    "Active" AS "Ativo",
+                   "Local",
                    "PasswordHash" AS "SenhaHash",
                    "GitLab",
                    "Bitbucket",
@@ -75,6 +88,7 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "ReadThrough" AS "LeuAte"
               FROM "Accounts"
              WHERE "Active"
+               AND "Local"
                AND "PasswordHash" IS NULL
              ORDER BY "Name"
             """;
@@ -93,7 +107,9 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "Role" AS "Perfil",
                    "AllProjects" AS "TodosProjetos",
                    "ProjectIds" AS "ProjetosIds",
+                   "ProjectRoles"::text AS "PerfilPorProjeto",
                    "Active" AS "Ativo",
+                   "Local",
                    "PasswordHash" AS "SenhaHash",
                    "GitLab",
                    "Bitbucket",
@@ -116,7 +132,9 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "Role" AS "Perfil",
                    "AllProjects" AS "TodosProjetos",
                    "ProjectIds" AS "ProjetosIds",
+                   "ProjectRoles"::text AS "PerfilPorProjeto",
                    "Active" AS "Ativo",
+                   "Local",
                    "PasswordHash" AS "SenhaHash",
                    "GitLab",
                    "Bitbucket",
@@ -124,6 +142,7 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "ReadThrough" AS "LeuAte"
               FROM "Accounts"
              WHERE "Active"
+               AND ("Local" OR "PasswordHash" IS NOT NULL)
                AND ((@Plataforma = 'GitLab' AND lower("GitLab") = @Chave)
                  OR (@Plataforma = 'Bitbucket' AND lower("Bitbucket") = @Chave))
             """;
@@ -165,9 +184,9 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
     {
         const string sql = """
             INSERT INTO "Accounts" ("Id", "Name", "Email", "Role", "AllProjects", "ProjectIds",
-                                    "Active", "PasswordHash", "GitLab", "Bitbucket", "Stamp")
+                                    "ProjectRoles", "Active", "PasswordHash", "GitLab", "Bitbucket", "Stamp")
             VALUES (@Id, @Nome, @Email, @Perfil, @TodosProjetos, @ProjetosIds,
-                    @Ativo, @SenhaHash, @GitLab, @Bitbucket, @Versao)
+                    @PerfilPorProjeto::jsonb, @Ativo, @SenhaHash, @GitLab, @Bitbucket, @Versao)
             """;
 
         CommandDefinition comando = new(sql, new
@@ -178,6 +197,7 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
             Perfil = PerfilBanco.ParaTexto(conta.Perfil),
             conta.TodosProjetos,
             conta.ProjetosIds,
+            PerfilPorProjeto = JsonSerializer.Serialize(conta.PerfilPorProjeto, OpcoesPerfil),
             conta.Ativo,
             conta.SenhaHash,
             conta.GitLab,
@@ -197,8 +217,11 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
                    "Role" = @Perfil,
                    "AllProjects" = @TodosProjetos,
                    "ProjectIds" = @ProjetosIds,
+                   "ProjectRoles" = @PerfilPorProjeto::jsonb,
                    "Active" = @Ativo,
                    "PasswordHash" = @SenhaHash,
+                   "PasswordLinkHash" = CASE WHEN "Email" = @Email AND @Ativo THEN "PasswordLinkHash" END,
+                   "PasswordLinkExpiresAt" = CASE WHEN "Email" = @Email AND @Ativo THEN "PasswordLinkExpiresAt" END,
                    "GitLab" = @GitLab,
                    "Bitbucket" = @Bitbucket,
                    "Stamp" = gen_random_uuid()
@@ -215,6 +238,7 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
             Perfil = PerfilBanco.ParaTexto(conta.Perfil),
             conta.TodosProjetos,
             conta.ProjetosIds,
+            PerfilPorProjeto = JsonSerializer.Serialize(conta.PerfilPorProjeto, OpcoesPerfil),
             conta.Ativo,
             conta.SenhaHash,
             conta.GitLab,
@@ -256,7 +280,10 @@ public sealed class RepositorioContas(NpgsqlConnection conexao) : IRepositorioCo
         Perfil = PerfilBanco.DoTexto(conta.Perfil),
         TodosProjetos = conta.TodosProjetos,
         ProjetosIds = conta.ProjetosIds,
+        PerfilPorProjeto = JsonSerializer.Deserialize<Dictionary<string, Perfil>>(
+            conta.PerfilPorProjeto, OpcoesPerfil) ?? throw new InvalidDataException("Perfis de projeto inválidos."),
         Ativo = conta.Ativo,
+        Local = conta.Local,
         SenhaHash = conta.SenhaHash,
         GitLab = conta.GitLab,
         Bitbucket = conta.Bitbucket,

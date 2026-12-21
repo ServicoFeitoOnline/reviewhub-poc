@@ -51,7 +51,7 @@ public sealed class ServicoRevisoesTests
     }
 
     [Fact]
-    public async Task IgnorarAvisoGravaAprovacaoEEmailJuntosComNumeroExterno()
+    public async Task IgnorarAvisoRegistraAprovacaoEEmailSemAgendarEnviosExternos()
     {
         DecisaoRevisaoDTO entrada = new(1, Sha, AcaoRevisao.Ignorar, "aviso", "Teste já existente.");
         await servico.DecidirAsync(Id, entrada, default);
@@ -59,8 +59,10 @@ public sealed class ServicoRevisoesTests
         await entregas.Received(1).SalvarComRevisaoAsync(
             Arg.Is<RegistroRevisao>(registro => registro.Versao == 2 &&
                 SituacaoRevisao.Calcular(registro.Revisao).Estado == EstadoRevisao.Aprovado &&
-                registro.Revisao.Historico.Any(evento => evento.Texto.Contains("aviso ignorado"))),
+                registro.Revisao.Historico.Any(evento => evento.Texto.Contains("aviso ignorado")) &&
+                registro.Revisao.Historico.Any(evento => evento.Texto.Contains("Aguarda implementação"))),
             Arg.Is<IReadOnlyList<Entrega>>(lista => lista.Count == 2 &&
+                lista.All(item => item.Estado == EstadoEntrega.Local) &&
                 lista.Any(item => item.Tipo == TipoEntrega.Status) &&
                 lista.Any(item => item.Tipo == TipoEntrega.Email &&
                     item.Destinatario == "lider@example.org" && item.Mensagem!.Contains("PR #42"))),

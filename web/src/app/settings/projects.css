@@ -23,17 +23,31 @@ a,
 }
 .top {
   gap: 13px;
+  flex-wrap: wrap;
+}
+.top > div {
+  flex: 1 1 160px;
+  min-width: 0;
 }
 app-platform-logo {
   font-size: 26px;
 }
-.top button {
+.estado {
   margin-left: auto;
   flex: none;
+  font-size: 11px;
+  border-radius: 12px;
+  font-weight: 500;
+  padding: 4px 9px;
+  color: #855205;
+  background: #fff4db;
+}
+.estado.ativo {
+  color: #087055;
+  background: #e3f7ee;
 }
 .top small,
-.job small,
-details small {
+.job small {
   display: block;
   margin-top: 5px;
 }
@@ -60,19 +74,6 @@ a {
 }
 a:hover {
   text-decoration: underline;
-}
-details {
-  margin: 18px 0;
-  font-size: 12px;
-}
-summary {
-  cursor: pointer;
-  color: var(--brand);
-  font-weight: 500;
-}
-code {
-  display: block;
-  margin-top: 5px;
 }
 .job {
   flex-wrap: wrap;

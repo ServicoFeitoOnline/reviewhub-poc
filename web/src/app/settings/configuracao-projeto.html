@@ -1,0 +1,83 @@
+<a class="back" routerLink="/projetos" (click)="workspace.projectId.set('')">
+  <rh-icon name="arrow-left" [size]="16" />Projetos e integrações
+</a>
+
+@if (projeto(); as atual) {
+  <div class="cabecalho">
+    <div class="titulo">
+      <app-platform-logo [platform]="atual.platform" />
+      <div>
+        <h1>{{ atual.name }}</h1>
+        <p>{{ atual.platform }} · {{ atual.repository || 'Sem repositório' }} · {{ atual.tech }}</p>
+      </div>
+    </div>
+    <span class="situacao">
+      <rh-icon [name]="atual.local ? 'folder-code' : 'clock-3'" [size]="16" />{{ situacao() }}
+    </span>
+  </div>
+
+  <nav class="tabs" aria-label="Configuração do projeto">
+    @for (item of abas; track item.id) {
+      <button type="button" [class.current]="aba() === item.id"
+              [attr.aria-current]="aba() === item.id ? 'page' : null" (click)="aba.set(item.id)">
+        <rh-icon [name]="item.icone" [size]="16" />{{ item.nome }}
+      </button>
+    }
+  </nav>
+
+  @switch (aba()) {
+    @case ('dados') {
+      <div class="colunas">
+        <section class="card bloco">
+          <h2>Dados do projeto</h2>
+          <rh-project-editor [project]="atual" [embedded]="true" />
+        </section>
+        <aside>
+          @if (atual.local) {
+            <section class="card bloco">
+              <rh-project-connections [project]="atual" />
+            </section>
+          }
+          <section class="card bloco resumo">
+            <h2>Configuração do projeto</h2>
+            <button type="button" (click)="aba.set('integracao')">
+              <rh-icon name="workflow" />
+              <span>Integração<small>{{ atual.pipeline }}</small></span>
+              <rh-icon name="chevron-right" [size]="15" />
+            </button>
+            <button type="button" (click)="aba.set('equipe')">
+              <rh-icon name="users-round" />
+              <span>Equipe e acessos<small>{{ membros().length }} contas ativas</small></span>
+              <rh-icon name="chevron-right" [size]="15" />
+            </button>
+            <a routerLink="/regras" (click)="workspace.projectId.set(atual.id)">
+              <rh-icon name="book-open" />
+              <span>Regras de revisão<small>{{ regrasAtivas() }} de {{ atual.rules.length }} ativas</small></span>
+              <rh-icon name="chevron-right" [size]="15" />
+            </a>
+            <a routerLink="/pull-requests" (click)="workspace.projectId.set(atual.id)">
+              <rh-icon name="git-pull-request" />
+              <span>Pull requests<small>{{ revisoes().length }} em acompanhamento</small></span>
+              <rh-icon name="chevron-right" [size]="15" />
+            </a>
+          </section>
+        </aside>
+      </div>
+    }
+    @case ('integracao') {
+      <rh-project-connections [project]="atual" [detalhado]="true" />
+    }
+    @case ('equipe') {
+      <section class="card bloco">
+        <h2>Equipe e acessos</h2>
+        <rh-project-team [project]="atual" />
+      </section>
+    }
+  }
+} @else {
+  <section class="card empty">
+    <rh-icon name="lock-keyhole" [size]="25" />
+    <h2>Configuração indisponível</h2>
+    <p>Selecione um projeto que você administra.</p>
+  </section>
+}

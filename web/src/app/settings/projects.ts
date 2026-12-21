@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Project, DeliveryJob } from '../core/models';
-import { Workspace, errorMessage } from '../core/workspace';
+import { DeliveryJob } from '../core/models';
+import { Workspace } from '../core/workspace';
 import { Icon } from '../shared/icon';
 import { PlatformLogo } from '../reviews/platform-logo';
 import { ProjectEditor } from './project-editor';
-import { ProjectConnections } from './project-connections';
 
 const jobNames: Record<DeliveryJob['kind'], string> = {
   status: 'Publicação de status',
@@ -25,7 +24,7 @@ const statusNames: Record<DeliveryJob['state'], string> = {
 
 @Component({
   selector: 'rh-projects',
-  imports: [DatePipe, RouterLink, Icon, PlatformLogo, ProjectEditor, ProjectConnections],
+  imports: [DatePipe, RouterLink, Icon, PlatformLogo, ProjectEditor],
   templateUrl: './projects.html',
   styleUrl: './projects.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +34,11 @@ export class ProjectsPage {
   protected readonly store = inject(Workspace);
   protected readonly statusNames = statusNames;
   protected readonly jobNames = jobNames;
-  protected readonly edit = signal<Project | 'new' | null>(null);
+  protected readonly criando = signal(false);
   protected readonly projects = computed(() =>
     this.store.projects().filter((p) => !this.store.projectId() || p.id === this.store.projectId()),
   );
+  protected readonly podeVerEntregas = computed(() => this.projects().some((projeto) => projeto.canAdmin));
   protected readonly jobs = computed(() => {
     const scope = this.store.projectId();
     const externalIds = new Map(this.store.allReviews().map((review) => [review.id, review.externalId]));
@@ -51,17 +51,4 @@ export class ProjectsPage {
       });
   });
   protected readonly projectNames = computed(() => new Map(this.projects().map((p) => [p.id, p.name])));
-  protected readonly retrying = signal<number | null>(null);
-
-  protected async retry(id: number): Promise<void> {
-    this.retrying.set(id);
-    try {
-      await this.store.retry(id);
-      this.store.notify('Tarefa reenviada para a fila.');
-    } catch (error) {
-      this.store.notify(errorMessage(error));
-    } finally {
-      this.retrying.set(null);
-    }
-  }
 }

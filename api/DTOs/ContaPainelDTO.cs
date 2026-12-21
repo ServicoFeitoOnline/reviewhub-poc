@@ -10,8 +10,10 @@ public sealed record ContaPainelDTO(
     [property: JsonPropertyName("active")] bool Ativo,
     [property: JsonPropertyName("allProjects")] bool TodosProjetos,
     [property: JsonPropertyName("projectIds")] IReadOnlyList<string> ProjetosIds,
+    [property: JsonPropertyName("projectRoles")] IReadOnlyDictionary<string, Perfil> PerfilPorProjeto,
     string? Email,
     string? GitLab,
     string? Bitbucket,
     [property: JsonPropertyName("stamp")] Guid? Versao,
-    bool Local);
+    bool Local,
+    [property: JsonPropertyName("invitationPending")] bool ConvitePendente);

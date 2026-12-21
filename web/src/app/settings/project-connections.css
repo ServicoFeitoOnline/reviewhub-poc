@@ -1,0 +1,77 @@
+:host {
+  display: block;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.vinculo,
+.pendencia,
+.servico,
+.acoes {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.vinculo > rh-icon,
+.servico > rh-icon {
+  color: var(--brand);
+  margin-top: 2px;
+}
+.vinculo button {
+  margin-top: 14px;
+}
+.vinculo small {
+  display: block;
+  margin-top: 10px;
+}
+h2 {
+  font-size: 17px;
+}
+h3 {
+  font-size: 15px;
+}
+p {
+  color: var(--muted);
+  margin-top: 4px;
+}
+.pendencia {
+  border-radius: 10px;
+  padding: 16px 20px;
+  background: var(--pale);
+  color: var(--brand);
+  margin-bottom: 18px;
+}
+.paineis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 375px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.bloco {
+  padding: 24px;
+  min-width: 0;
+}
+.servico {
+  padding-block: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.servico:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.servico p {
+  font-size: 12px;
+}
+.acoes {
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+input:disabled {
+  background: var(--bg);
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .bloco {
+    padding: 17px;
+  }
+}

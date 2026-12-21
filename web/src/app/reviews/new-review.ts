@@ -116,21 +116,15 @@ export class NewReview {
   protected readonly titleLimit = 120;
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly projects = computed(() =>
-    this.workspace.projects().filter((project) => project.local),
-  );
+  protected readonly projects = computed(() => {
+    const permitidos = new Set(this.workspace.branches().flatMap((branch) => branch.projectIds));
+    return this.workspace.projects().filter((project) => permitidos.has(project.id));
+  });
   protected readonly projectId = signal(this.workspace.projectId() || this.projects()[0]?.id || '');
   protected readonly project = computed(() => this.projects().find((item) => item.id === this.projectId()));
-  protected readonly branches = computed(() => {
-    const authors = this.workspace
-      .accounts()
-      .filter(
-        (account) =>
-          account.active && (account.allProjects || account.projectIds.includes(this.projectId())),
-      );
-    const allowed = new Set(authors.map((author) => author.id));
-    return this.workspace.branches().filter((item) => allowed.has(item.authorId));
-  });
+  protected readonly branches = computed(() =>
+    this.workspace.branches().filter((branch) => branch.projectIds.includes(this.projectId())),
+  );
   protected readonly branch = linkedSignal<ReviewBranch[], string>({
     source: this.branches,
     computation: (branches, previous) => {

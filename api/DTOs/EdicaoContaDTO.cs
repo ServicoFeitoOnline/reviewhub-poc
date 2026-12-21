@@ -10,7 +10,7 @@ public sealed record EdicaoContaDTO(
     [property: JsonPropertyName("active")] bool Ativo,
     [property: JsonPropertyName("allProjects")] bool TodosProjetos,
     [property: JsonPropertyName("projectIds")] string[]? ProjetosIds,
-    [property: JsonPropertyName("password")] string? Senha,
     string? GitLab,
     string? Bitbucket,
-    [property: JsonPropertyName("stamp")] Guid? Versao);
+    [property: JsonPropertyName("stamp")] Guid? Versao,
+    [property: JsonPropertyName("projectRoles")] Dictionary<string, Perfil>? PerfilPorProjeto = null);

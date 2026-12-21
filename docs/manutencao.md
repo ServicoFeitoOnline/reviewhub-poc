@@ -57,7 +57,7 @@ Em [RepositorioProjetos.ObterAsync](../api/Repositorios/RepositorioProjetos.cs),
 2. A CI fornece os resultados objetivos. A primeira execução válida de cada commit fornece também a lista opcional de testes. A IA recebe o diff e as instruções ativas. As regras do servidor definem a gravidade.
 3. Cada achado pode exigir uma ação diferente. A precedência é bloqueio, análise pendente, aviso e aprovação. A falta de uma das duas origens impede a aprovação.
 4. O navegador envia somente a ação, o motivo, a versão e os identificadores. A API busca o autor da sessão e valida a permissão no projeto. Uma decisão concorrente ou um novo commit exige recarregar os dados.
-5. A gravação da decisão inclui o histórico e as tarefas de entrega. O serviço publica o estado do commit e envia e-mail quando aplicável. Confira **Projetos e integrações → Entregas recentes** para diagnosticar falhas.
+5. A gravação da decisão inclui o histórico e o registro local das notificações. Publicação no repositório e envio de e-mail exibem **Aguarda implementação**. O processamento de entregas externas está desligado.
 
 A decisão vale para o mesmo commit, destino e achado. O encerramento do PR bloqueia ações e preserva o histórico. Uma reabertura inicia nova avaliação. Um commit novo preserva o histórico e exige revisão. Se a lista de testes relacionados mudar no mesmo SHA, a IA reavalia a alteração. Uma alteração na configuração de regras vale para as próximas análises.
 
@@ -85,4 +85,4 @@ Comece por `dotnet test ReviewHub.sln -c Release`. Os testes acompanham a estrut
 | Revisão humana | Criar um PR local com a branch `refactor/remover-legado` | Outro administrador pode concluir a análise com justificativa. A aprovação continua dependendo da CI. |
 | Concorrência | Abrir uma mesma exceção em duas abas e decidir em uma delas | A versão antiga não permite uma segunda decisão. |
 | Persistência | Decidir uma exceção e reiniciar a API usando o mesmo banco | A decisão permanece e a carga inicial não duplica os registros. |
-| Integração | Seguir o [roteiro de homologação](integracoes.md) | Somente a execução aprovada do SHA atual libera a etapa obrigatória. |
+| Integração | Abrir a aba **Integração** do projeto | A tela exibe **Aguarda implementação**. As [rotas externas](integracoes.md) retornam HTTP 501 e não acionam provedores. |

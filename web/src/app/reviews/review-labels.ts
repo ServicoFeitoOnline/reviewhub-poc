@@ -110,7 +110,7 @@ export const actions: Record<ReviewAction, ActionLabel> = {
   ignore: {
     title: 'Ignorar aviso',
     description:
-      'O ReviewHub registrará a decisão no histórico e gerará uma notificação por e-mail para o líder técnico.',
+      'A decisão ficará registrada no histórico. O envio de e-mail ao líder técnico aguarda implementação.',
     confirm: 'Ignorar e continuar',
     icon: 'mail',
     style: 'secondary',

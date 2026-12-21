@@ -48,20 +48,24 @@ public sealed class RepositorioRevisoes(NpgsqlConnection conexao) : IRepositorio
     }
 
     public async Task<List<RegistroRevisao>> ListarAsync(
-        string[] projetosIds, string? autorId, CancellationToken token)
+        string[] projetosDaEquipe,
+        string[] projetosDoAutor,
+        string autorId,
+        CancellationToken token)
     {
         const string sql = """
             SELECT "Value"::text AS "Conteudo",
                    "Version" AS "Versao",
                    "AppliedRun" AS "ExecucaoAplicada"
               FROM "Reviews"
-             WHERE "ProjectId" = ANY(@ProjetosIds)
-               AND (@AutorId::text IS NULL OR "AuthorId" = @AutorId)
+             WHERE "ProjectId" = ANY(@ProjetosDaEquipe)
+                OR ("ProjectId" = ANY(@ProjetosDoAutor) AND "AuthorId" = @AutorId)
             """;
 
         CommandDefinition comando = new(sql, new
         {
-            ProjetosIds = projetosIds,
+            ProjetosDaEquipe = projetosDaEquipe,
+            ProjetosDoAutor = projetosDoAutor,
             AutorId = autorId
         }, cancellationToken: token);
 

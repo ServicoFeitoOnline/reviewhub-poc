@@ -147,7 +147,7 @@ public sealed class ServicoSincronizacao(
         return FluxoRevisao.Criar(
             id,
             projetoId,
-            permissoes.ObterAutor(autor),
+            permissoes.ObterAutor(autor, projetoId),
             pr.Titulo,
             pr.Branch,
             pr.Destino,

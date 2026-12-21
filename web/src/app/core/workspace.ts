@@ -3,10 +3,10 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AccountInput,
-  ConnectionTest,
   Project,
   ProjectInput,
   ProjectRule,
+  ResultadoConvite,
   Review,
   ReviewAction,
   Role,
@@ -16,7 +16,7 @@ import {
 
 interface SessionInfo {
   authenticated: boolean;
-  localAccounts: Pick<User, 'id' | 'name' | 'role'>[];
+  localAccounts: (Pick<User, 'id' | 'name' | 'role'> & { mixedRoles: boolean })[];
 }
 
 const TOAST_DURATION = 4200;
@@ -47,6 +47,13 @@ export class Workspace {
   readonly localAccounts = signal<SessionInfo['localAccounts']>([]);
   readonly projectId = signal('');
   readonly projects = computed(() => this.snapshot()?.projects ?? []);
+  readonly perfilEmExibicao = computed(() => {
+    const projeto = this.projects().find((item) => item.id === this.projectId());
+    if (projeto) return projeto.role;
+
+    const perfil = this.user().role;
+    return this.projects().some((item) => item.role !== perfil) ? null : perfil;
+  });
   readonly accounts = computed(() => this.snapshot()?.accounts ?? []);
   readonly allReviews = computed(() => this.snapshot()?.reviews ?? []);
   readonly reviews = computed(() =>
@@ -56,15 +63,28 @@ export class Workspace {
   readonly closedReviews = computed(() => this.reviews().filter((review) => review.closed));
   readonly branches = computed(() => this.snapshot()?.branches ?? []);
   readonly jobs = computed(() => this.snapshot()?.jobs ?? []);
-  readonly canCreate = computed(() => this.branches().length > 0 && this.projects().some((p) => p.local));
+  readonly canCreate = computed(() => {
+    const projeto = this.projectId();
+    return this.branches().some((branch) => !projeto || branch.projectIds.includes(projeto));
+  });
   readonly message = signal('');
+  readonly linkSenha = signal<{ codigo: string; convite: boolean } | null>(null);
 
   async start(): Promise<void> {
     this.loading.set(true);
     this.loadError.set('');
     try {
+      // O fragmento nunca é enviado ao servidor. Remova-o antes do roteamento inicial.
+      const parametros = new URLSearchParams(location.hash.slice(1));
+      const codigo = parametros.get('convite') ?? parametros.get('senha');
+      if (codigo !== null) {
+        this.linkSenha.set({ codigo, convite: parametros.has('convite') });
+        history.replaceState(history.state, '', location.pathname);
+      }
+
       const session = await this.request<SessionInfo>('GET', '/session');
       this.localAccounts.set(session.localAccounts);
+      if (this.linkSenha()) return;
       if (session.authenticated) {
         await this.refresh();
       } else if (
@@ -90,6 +110,10 @@ export class Workspace {
 
   async logout(): Promise<void> {
     await this.request('DELETE', '/session');
+    this.limparSessao();
+  }
+
+  private limparSessao(): void {
     sessionStorage.setItem(SIGNED_OUT, 'true');
     this.refreshVersion++;
     this.snapshot.set(null);
@@ -106,7 +130,12 @@ export class Workspace {
       this.localAccounts.set(
         current.accounts
           .filter((account) => account.local && account.active)
-          .map(({ id, name, role }) => ({ id, name, role })),
+          .map(({ id, name, role, projectRoles }) => ({
+            id,
+            name,
+            role,
+            mixedRoles: Object.values(projectRoles).some((perfil) => perfil !== role),
+          })),
       );
     }
     this.snapshot.set(current);
@@ -127,16 +156,32 @@ export class Workspace {
     });
   }
 
-  saveAccount(id: string | null, input: AccountInput): Promise<void> {
+  saveAccount(id: string | null, input: AccountInput): Promise<ResultadoConvite | null> {
     return id ? this.save('PUT', `/accounts/${id}`, input) : this.save('POST', '/accounts', input);
+  }
+
+  reenviarConvite(id: string): Promise<ResultadoConvite> {
+    return this.request('POST', `/accounts/${id}/invite`);
+  }
+
+  gerarRecuperacaoLocal(id: string): Promise<ResultadoConvite> {
+    return this.request('POST', `/accounts/${id}/password-link`);
+  }
+
+  async definirSenha(codigo: string, senha: string): Promise<void> {
+    await this.request('POST', '/password/set', { token: codigo, password: senha });
+    this.linkSenha.set(null);
+    this.limparSessao();
+  }
+
+  async alterarSenha(atual: string, nova: string): Promise<void> {
+    await this.request('PUT', '/password', { currentPassword: atual, password: nova });
+    this.limparSessao();
+    this.notify('Senha alterada. Entre novamente com a nova senha.');
   }
 
   saveProject(input: ProjectInput): Promise<void> {
     return this.save('POST', '/projects', input);
-  }
-
-  testConnections(projectId: string): Promise<ConnectionTest[]> {
-    return this.request('POST', `/projects/${projectId}/connections/test`);
   }
 
   saveRule(project: Project, rule: ProjectRule): Promise<void> {
@@ -145,10 +190,6 @@ export class Workspace {
       enabled: rule.enabled,
       description: rule.description,
     });
-  }
-
-  retry(id: number): Promise<void> {
-    return this.save('POST', `/deliveries/${id}/retry`);
   }
 
   markRead(through: string): Promise<void> {

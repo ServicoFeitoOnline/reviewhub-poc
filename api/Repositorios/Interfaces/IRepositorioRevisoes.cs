@@ -9,7 +9,11 @@ public interface IRepositorioRevisoes
 
     Task<RegistroRevisao?> ObterPorIdExternoAsync(string projetoId, int idExterno, CancellationToken token);
 
-    Task<List<RegistroRevisao>> ListarAsync(string[] projetosIds, string? autorId, CancellationToken token);
+    Task<List<RegistroRevisao>> ListarAsync(
+        string[] projetosDaEquipe,
+        string[] projetosDoAutor,
+        string autorId,
+        CancellationToken token);
 
     Task<int> ProximoIdAsync(CancellationToken token);
 

@@ -92,7 +92,7 @@ public static class InicializacaoBanco
     {
         const string consultarContas = """
             SELECT EXISTS (SELECT 1 FROM "Accounts"),
-                   EXISTS (SELECT 1 FROM "Accounts" WHERE "PasswordHash" IS NULL)
+                   EXISTS (SELECT 1 FROM "Accounts" WHERE "Local")
             """;
         (bool possuiContas, bool possuiContasLocais) =
             await conexao.QuerySingleAsync<(bool, bool)>(consultarContas, transaction: transacao);
