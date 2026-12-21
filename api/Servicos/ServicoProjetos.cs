@@ -14,6 +14,7 @@ public sealed class ServicoProjetos(
     public async Task SalvarAsync(EdicaoProjetoDTO dados, CancellationToken token)
     {
         sessao.ExigirAdministradorGlobal();
+
         string id = Validacao.Obrigatorio(dados.Id, "o identificador");
         string repositorio = Validacao.Obrigatorio(dados.Repositorio, "o repositório");
         ValidarOrigem(id, dados.Plataforma, repositorio);
@@ -21,14 +22,21 @@ public sealed class ServicoProjetos(
         string nome = Validacao.Obrigatorio(dados.Nome, "o nome");
         string tecnologia = Validacao.Obrigatorio(dados.Tecnologia, "a tecnologia");
         string pipeline = Validacao.Obrigatorio(dados.Pipeline, "a pipeline");
-        string email = Validacao.Email(dados.EmailResponsavel);
+        string emailResponsavel = Validacao.Email(dados.EmailResponsavel);
 
         Projeto? projeto = await projetos.ObterAsync(id, token);
+
         if (projeto is null)
         {
-            if (dados.Versao is not null) throw new DadosDesatualizadosException();
+            if (dados.Versao is not null)
+            {
+                throw new DadosDesatualizadosException();
+            }
+
             if (await projetos.ExisteRepositorioAsync(dados.Plataforma, repositorio, token))
+            {
                 throw new RegraNegocioException("Já existe um projeto para esse repositório.");
+            }
 
             projeto = new Projeto
             {
@@ -38,61 +46,112 @@ public sealed class ServicoProjetos(
                 Pipeline = pipeline,
                 Plataforma = dados.Plataforma,
                 Repositorio = repositorio,
-                EmailResponsavel = email,
+                EmailResponsavel = emailResponsavel,
                 Regras = CatalogoRegras.ParaProjeto(id)
             };
-            await projetos.InserirAsync(projeto, token);
-        }
-        else
-        {
-            if (dados.Versao is null) throw new RegraNegocioException("Este identificador já está em uso.");
-            if (dados.Versao != projeto.Versao) throw new DadosDesatualizadosException();
-            if (projeto.Plataforma != dados.Plataforma || projeto.Repositorio != repositorio)
-                throw new RegraNegocioException("Cadastre um novo projeto para usar outro repositório.");
 
-            projeto.Nome = nome;
-            projeto.EmailResponsavel = email;
-            projeto.Pipeline = pipeline;
-            projeto.Tecnologia = tecnologia;
-            await projetos.AtualizarAsync(projeto, token);
+            await projetos.InserirAsync(projeto, token);
+            return;
         }
+
+        if (dados.Versao is null)
+        {
+            throw new RegraNegocioException("Este identificador já está em uso.");
+        }
+
+        if (dados.Versao != projeto.Versao)
+        {
+            throw new DadosDesatualizadosException();
+        }
+
+        if (projeto.Plataforma != dados.Plataforma || projeto.Repositorio != repositorio)
+        {
+            throw new RegraNegocioException("Cadastre um novo projeto para usar outro repositório.");
+        }
+
+        projeto.Nome = nome;
+        projeto.EmailResponsavel = emailResponsavel;
+        projeto.Pipeline = pipeline;
+        projeto.Tecnologia = tecnologia;
+
+        await projetos.AtualizarAsync(projeto, token);
     }
 
-    public async Task SalvarRegraAsync(string id, string codigo, EdicaoRegraDTO dados, CancellationToken token)
+    public async Task SalvarRegraAsync(
+        string id,
+        string codigo,
+        EdicaoRegraDTO dados,
+        CancellationToken token)
     {
-        if (!permissoes.PodeAdministrar(sessao.Atual, id)) throw new AcessoNegadoException();
+        if (!permissoes.PodeAdministrar(sessao.Atual, id))
+        {
+            throw new AcessoNegadoException();
+        }
 
-        Projeto projeto = await projetos.ObterComRegrasAsync(id, token) ?? throw new NaoEncontradoException();
-        RegraProjeto regra = projeto.Regras.FirstOrDefault(item => item.Codigo == codigo)
+        Projeto projeto = await projetos.ObterComRegrasAsync(id, token)
             ?? throw new NaoEncontradoException();
-        if (dados.Versao != projeto.Versao) throw new DadosDesatualizadosException();
-        if (!dados.Ativa && codigo is CodigosRegra.Compilacao or CodigosRegra.Teste)
-            throw new RegraNegocioException("Compilação e testes são verificações obrigatórias.");
 
-        if (CatalogoRegras.Obter(codigo).Origem == OrigemVerificacao.IA)
+        RegraProjeto regra = projeto.Regras.Find(item => item.Codigo == codigo)
+            ?? throw new NaoEncontradoException();
+
+        if (dados.Versao != projeto.Versao)
+        {
+            throw new DadosDesatualizadosException();
+        }
+
+        bool obrigatoria = codigo is CodigosRegra.Compilacao or CodigosRegra.Teste;
+        if (obrigatoria && !dados.Ativa)
+        {
+            throw new RegraNegocioException("Compilação e testes são verificações obrigatórias.");
+        }
+
+        DefinicaoRegra definicao = CatalogoRegras.Obter(codigo);
+        if (definicao.Origem == OrigemVerificacao.IA)
         {
             regra.Descricao = Validacao.Obrigatorio(dados.Descricao, "a instrução", Validacao.LimiteRegra);
-            if (dados.Ativa && CatalogoRegras.ExigeConfiguracao(codigo) &&
-                regra.Descricao == CatalogoRegras.Obter(codigo).Descricao)
+            bool instrucaoPadrao = regra.Descricao == definicao.Descricao;
+
+            if (dados.Ativa && CatalogoRegras.ExigeConfiguracao(codigo) && instrucaoPadrao)
             {
                 throw new RegraNegocioException("Escreva a instrução do projeto antes de ativar a regra.");
             }
         }
 
         regra.Ativa = dados.Ativa;
-        if (!projeto.Regras.Any(item => item.Ativa && CatalogoRegras.Obter(item.Codigo).Origem == OrigemVerificacao.IA))
-            throw new RegraNegocioException("Mantenha ao menos uma regra de IA ativa.");
+        ValidarRegraDeIaAtiva(projeto);
 
         await projetos.AtualizarRegraAsync(projeto, regra, token);
+    }
+
+    private static void ValidarRegraDeIaAtiva(Projeto projeto)
+    {
+        foreach (RegraProjeto regra in projeto.Regras)
+        {
+            if (regra.Ativa && CatalogoRegras.Obter(regra.Codigo).Origem == OrigemVerificacao.IA)
+            {
+                return;
+            }
+        }
+
+        throw new RegraNegocioException("Mantenha ao menos uma regra de IA ativa.");
     }
 
     private static void ValidarOrigem(string id, string plataforma, string repositorio)
     {
         if (!Validacao.IdentificadorProjeto().IsMatch(id))
+        {
             throw new RegraNegocioException("Use letras minúsculas, números e hífens no identificador.");
+        }
 
-        if (plataforma is not ("GitLab" or "Bitbucket") || !Validacao.CaminhoRepositorio().IsMatch(repositorio) ||
-            (plataforma == "Bitbucket" && repositorio.Count(caractere => caractere == '/') != 1))
-            throw new RegraNegocioException("Informe a plataforma e o caminho do repositório, como equipe/projeto.");
+        bool plataformaValida = plataforma is "GitLab" or "Bitbucket";
+        bool caminhoValido = Validacao.CaminhoRepositorio().IsMatch(repositorio);
+        bool temSubgrupo = repositorio.IndexOf('/') != repositorio.LastIndexOf('/');
+        bool bitbucketComSubgrupo = plataforma == "Bitbucket" && temSubgrupo;
+
+        if (!plataformaValida || !caminhoValido || bitbucketComSubgrupo)
+        {
+            throw new RegraNegocioException(
+                "Informe a plataforma e o caminho do repositório, como equipe/projeto.");
+        }
     }
 }

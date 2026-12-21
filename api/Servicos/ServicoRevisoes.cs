@@ -18,66 +18,149 @@ public sealed class ServicoRevisoes(
     {
         Conta usuario = sessao.Atual;
         if (!permissoes.PodeSerAutor(usuario, entrada.ProjetoId))
+        {
             throw new AcessoNegadoException();
+        }
 
         Projeto? projeto = await projetos.ObterComRegrasAsync(entrada.ProjetoId, token);
-        if (projeto is not { Local: true })
+        if (projeto is null || !projeto.Local)
+        {
             throw new RegraNegocioException("Neste projeto os PRs chegam pela integração.");
+        }
 
-        BranchRevisao branch = RevisoesLocais.Branches.FirstOrDefault(b => b.Branch == entrada.Branch)
-            ?? throw new RegraNegocioException("Selecione uma branch válida.");
-        Conta? autor = await contas.ObterAsync(branch.AutorId, token);
-        if (autor is null || !permissoes.PodeSerAutor(autor, projeto.Id) ||
-            (usuario.Perfil == Perfil.Solicitante && usuario.Id != autor.Id))
-            throw new AcessoNegadoException();
+        AutorRevisao autor = await ObterAutorDaBranchAsync(usuario, projeto.Id, entrada.Branch, token);
+        HashSet<string> regrasAtivas = [];
 
-        HashSet<string> regrasAtivas = projeto.Regras.Where(r => r.Ativa).Select(r => r.Codigo).ToHashSet();
+        foreach (RegraProjeto regra in projeto.Regras)
+        {
+            if (regra.Ativa)
+            {
+                regrasAtivas.Add(regra.Codigo);
+            }
+        }
+
         int id = await revisoes.ProximoIdAsync(token);
-        Revisao revisao = RevisoesLocais.Criar(id, projeto.Id, entrada.Branch, entrada.Titulo,
-            permissoes.ObterAutor(autor), regrasAtivas, DateTimeOffset.UtcNow);
+        Revisao revisao = RevisoesLocais.Criar(
+            id,
+            projeto.Id,
+            entrada.Branch,
+            entrada.Titulo,
+            autor,
+            regrasAtivas,
+            DateTimeOffset.UtcNow);
+
         await revisoes.SalvarAsync(new RegistroRevisao(revisao), token);
         return id;
+    }
+
+    private async Task<AutorRevisao> ObterAutorDaBranchAsync(
+        Conta usuario,
+        string projetoId,
+        string nomeBranch,
+        CancellationToken token)
+    {
+        BranchRevisao? branch = RevisoesLocais.Branches.FirstOrDefault(item => item.Branch == nomeBranch);
+        if (branch is null)
+        {
+            throw new RegraNegocioException("Selecione uma branch válida.");
+        }
+
+        Conta? autor = await contas.ObterAsync(branch.AutorId, token);
+        if (autor is null || !permissoes.PodeSerAutor(autor, projetoId))
+        {
+            throw new AcessoNegadoException();
+        }
+
+        if (usuario.Perfil == Perfil.Solicitante && usuario.Id != autor.Id)
+        {
+            throw new AcessoNegadoException();
+        }
+
+        return permissoes.ObterAutor(autor);
     }
 
     public async Task DecidirAsync(int id, DecisaoRevisaoDTO entrada, CancellationToken token)
     {
         Conta usuario = sessao.Atual;
         RegistroRevisao? registro = await revisoes.ObterAsync(id, token);
-        if (registro is null || !permissoes.PodeConsultar(usuario, registro.Revisao)) throw new NaoEncontradoException();
-        if (usuario.Perfil == Perfil.Gestor) throw new AcessoNegadoException();
+
+        if (registro is null || !permissoes.PodeConsultar(usuario, registro.Revisao))
+        {
+            throw new NaoEncontradoException();
+        }
+
+        if (usuario.Perfil == Perfil.Gestor)
+        {
+            throw new AcessoNegadoException();
+        }
 
         Revisao atual = registro.Revisao;
-        if (registro.Versao != entrada.Versao || atual.Sha != entrada.Sha) throw new DadosDesatualizadosException();
+        if (registro.Versao != entrada.Versao || atual.Sha != entrada.Sha)
+        {
+            throw new DadosDesatualizadosException();
+        }
+
         AutorRevisao responsavel = permissoes.ObterAutor(usuario);
-        Revisao nova = FluxoRevisao.Aplicar(atual, responsavel, entrada.Acao, entrada.VerificacaoId,
-            entrada.Motivo, DateTimeOffset.UtcNow);
+        Revisao nova = FluxoRevisao.Aplicar(
+            atual,
+            responsavel,
+            entrada.Acao,
+            entrada.VerificacaoId,
+            entrada.Motivo,
+            DateTimeOffset.UtcNow);
 
         List<Entrega> pendentes = [];
+
         if (entrada.Acao == AcaoRevisao.Ignorar)
         {
-            Projeto projeto = await projetos.ObterAsync(atual.ProjetoId, token) ?? throw new NaoEncontradoException();
-            Verificacao aviso = nova.Verificacoes.Single(v => v.Id == entrada.VerificacaoId);
+            Projeto projeto = await projetos.ObterAsync(atual.ProjetoId, token)
+                ?? throw new NaoEncontradoException();
+
+            Verificacao aviso = nova.Verificacoes.Single(item => item.Id == entrada.VerificacaoId);
             pendentes.Add(RegistrarAvisoIgnorado(projeto, nova, aviso, usuario));
         }
 
         if (nova.IdExterno.HasValue && SituacaoRevisao.MudouEstado(atual, nova))
+        {
             pendentes.Add(FabricaEntregas.ParaRevisao(nova, TipoEntrega.Status));
+        }
 
-        registro = FluxoRevisao.AtualizarRegistro(registro, nova);
+        RegistroRevisao atualizado = FluxoRevisao.AtualizarRegistro(registro, nova);
         if (pendentes.Count == 0)
-            await revisoes.SalvarAsync(registro, token);
-        else
-            await entregas.SalvarComRevisaoAsync(registro, pendentes, token);
+        {
+            await revisoes.SalvarAsync(atualizado, token);
+            return;
+        }
+
+        // A decisão e as notificações precisam ser gravadas na mesma transação.
+        await entregas.SalvarComRevisaoAsync(atualizado, pendentes, token);
     }
 
-    private static Entrega RegistrarAvisoIgnorado(Projeto projeto, Revisao revisao, Verificacao aviso, Conta usuario)
+    private static Entrega RegistrarAvisoIgnorado(
+        Projeto projeto,
+        Revisao revisao,
+        Verificacao aviso,
+        Conta usuario)
     {
         int numero = revisao.IdExterno ?? revisao.Id;
         string assunto = $"{usuario.Nome} ignorou o aviso {aviso.Regra} no PR #{numero}.";
-        string mensagem = $"{projeto.Nome} · {revisao.Titulo}\n{assunto}\nCommit {revisao.Sha}\n{aviso.Titulo}\n" +
-            $"{aviso.Motivo ?? "Sem motivo informado."}\n{revisao.Url}";
-        revisao.Historico.Add(new EventoRevisao(revisao.AtualizadoEm, FluxoRevisao.AutorSistema,
-            $"E-mail ao líder técnico registrado. {assunto}", TipoEvento.Email));
+
+        EventoRevisao evento = new(
+            revisao.AtualizadoEm,
+            FluxoRevisao.AutorSistema,
+            $"E-mail ao líder técnico registrado. {assunto}",
+            TipoEvento.Email);
+
+        revisao.Historico.Add(evento);
+
+        string mensagem = string.Join("\n",
+            $"{projeto.Nome} · {revisao.Titulo}",
+            assunto,
+            $"Commit {revisao.Sha}",
+            aviso.Titulo,
+            aviso.Motivo ?? "Sem motivo informado.",
+            revisao.Url);
+
         return new Entrega
         {
             Tipo = TipoEntrega.Email,

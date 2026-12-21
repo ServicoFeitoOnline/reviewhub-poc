@@ -16,6 +16,14 @@ Para acompanhar um pedido de exceção, siga o caminho de `POST /api/reviews/{id
 2. [ServicoRevisoes.DecidirAsync](../api/Servicos/ServicoRevisoes.cs) consulta o PR, verifica a permissão, compara a versão e valida o commit. [FluxoRevisao](../api/Servicos/FluxoRevisao.cs) define as ações permitidas e aplica a decisão.
 3. [RepositorioRevisoes](../api/Repositorios/RepositorioRevisoes.cs) executa o SQL pelo Dapper. O `UPDATE` exige a versão anterior. Se outro usuário já mudou o PR, a API devolve HTTP 409. Quando a decisão também gera uma entrega, [RepositorioEntregas](../api/Repositorios/RepositorioEntregas.cs) grava ambas na mesma transação.
 
+## Padrão dos serviços
+
+Escreva o fluxo em português do Brasil, com tipos explícitos, quatro espaços por nível e chaves em todas as condições e laços. Separe as etapas com uma linha em branco. Prefira nomes que expliquem a decisão, como `PodeListarConta` e `ValidarJustificativa`.
+
+Use blocos de código nos métodos. Uma expressão simples para buscar por identificador ou ordenar por nome é suficiente. Quando houver validações, permissões ou várias transformações, use `foreach` e condições explícitas. Evite juntar filtros, decisões e criação de DTOs na mesma expressão.
+
+Em [ServicoRevisoes.DecidirAsync](../api/Servicos/ServicoRevisoes.cs), acompanhe a leitura do PR, as validações de acesso e versão, a aplicação da decisão e a gravação. [FluxoRevisao](../api/Servicos/FluxoRevisao.cs) concentra as ações permitidas e o registro da justificativa.
+
 ## Padrão dos repositórios
 
 Cada método deve permitir ler a consulta inteira, identificar os parâmetros e conferir o retorno no mesmo lugar.

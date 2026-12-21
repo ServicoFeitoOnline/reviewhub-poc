@@ -12,14 +12,23 @@ public sealed class ServicoEmail(IConfiguration configuracao) : IServicoEmail
     private const int PortaPadrao = 587;
     private const int PortaTlsImplicito = 465;
 
-    public bool Configurado =>
-        !string.IsNullOrWhiteSpace(configuracao["Smtp:Host"]) &&
-        !string.IsNullOrWhiteSpace(configuracao["Smtp:From"]) &&
-        (string.IsNullOrEmpty(configuracao["Smtp:Username"]) || !string.IsNullOrEmpty(configuracao["Smtp:Password"]));
+    public bool Configurado
+    {
+        get
+        {
+            bool temServidor = !string.IsNullOrWhiteSpace(configuracao["Smtp:Host"]);
+            bool temRemetente = !string.IsNullOrWhiteSpace(configuracao["Smtp:From"]);
+            bool temUsuario = !string.IsNullOrEmpty(configuracao["Smtp:Username"]);
+            bool temSenha = !string.IsNullOrEmpty(configuracao["Smtp:Password"]);
+
+            return temServidor && temRemetente && (!temUsuario || temSenha);
+        }
+    }
 
     public async Task TestarConexaoAsync(CancellationToken token)
     {
         ValidarRemetente();
+
         using SmtpClient cliente = new();
         await ConectarAsync(cliente, token);
         await cliente.DisconnectAsync(true, token);
@@ -42,7 +51,11 @@ public sealed class ServicoEmail(IConfiguration configuracao) : IServicoEmail
 
     private MailboxAddress ValidarRemetente()
     {
-        if (!Configurado) throw new IntegracaoException("Configure o servidor SMTP e o remetente.");
+        if (!Configurado)
+        {
+            throw new IntegracaoException("Configure o servidor SMTP e o remetente.");
+        }
+
         return MailboxAddress.Parse(configuracao["Smtp:From"]!);
     }
 
@@ -50,9 +63,15 @@ public sealed class ServicoEmail(IConfiguration configuracao) : IServicoEmail
     {
         int porta = configuracao.GetValue("Smtp:Port", PortaPadrao);
         SecureSocketOptions seguranca = porta == PortaTlsImplicito
-            ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            ? SecureSocketOptions.SslOnConnect
+            : SecureSocketOptions.StartTls;
+
         await cliente.ConnectAsync(configuracao["Smtp:Host"]!, porta, seguranca, token);
-        if (!string.IsNullOrWhiteSpace(configuracao["Smtp:Username"]))
-            await cliente.AuthenticateAsync(configuracao["Smtp:Username"]!, configuracao["Smtp:Password"]!, token);
+
+        string? usuario = configuracao["Smtp:Username"];
+        if (!string.IsNullOrWhiteSpace(usuario))
+        {
+            await cliente.AuthenticateAsync(usuario, configuracao["Smtp:Password"]!, token);
+        }
     }
 }

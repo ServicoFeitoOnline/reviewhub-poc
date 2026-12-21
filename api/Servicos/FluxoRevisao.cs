@@ -11,38 +11,74 @@ internal static class FluxoRevisao
     public static RegistroRevisao AtualizarRegistro(RegistroRevisao registro, Revisao nova)
     {
         Revisao atual = registro.Revisao;
-        if (nova.Id != atual.Id || nova.ProjetoId != atual.ProjetoId ||
-            nova.AutorId != atual.AutorId || nova.IdExterno != atual.IdExterno)
+
+        if (nova.Id != atual.Id ||
+            nova.ProjetoId != atual.ProjetoId ||
+            nova.AutorId != atual.AutorId ||
+            nova.IdExterno != atual.IdExterno)
         {
             throw new InvalidOperationException("A identidade do PR não pode ser alterada.");
         }
 
-        return registro with { Revisao = nova, Versao = registro.Versao + 1 };
+        return registro with
+        {
+            Revisao = nova,
+            Versao = registro.Versao + 1
+        };
     }
 
     public static Revisao Criar(
-        int id, string projetoId, AutorRevisao autor, string titulo, string branch, string destino,
-        string sha, List<Verificacao> verificacoes, DateTimeOffset agora, int? idExterno = null, string? url = null)
+        int id,
+        string projetoId,
+        AutorRevisao autor,
+        string titulo,
+        string branch,
+        string destino,
+        string sha,
+        List<Verificacao> verificacoes,
+        DateTimeOffset agora,
+        int? idExterno = null,
+        string? url = null)
     {
-        if (string.IsNullOrWhiteSpace(projetoId) || string.IsNullOrWhiteSpace(autor.Id) ||
-            string.IsNullOrWhiteSpace(titulo) || string.IsNullOrWhiteSpace(branch) || string.IsNullOrWhiteSpace(destino))
+        if (string.IsNullOrWhiteSpace(projetoId) ||
+            string.IsNullOrWhiteSpace(autor.Id) ||
+            string.IsNullOrWhiteSpace(titulo) ||
+            string.IsNullOrWhiteSpace(branch) ||
+            string.IsNullOrWhiteSpace(destino))
         {
             throw new RegraNegocioException("Informe projeto, autor, título e branches do PR.");
         }
 
         List<Verificacao> resultados = ResultadosRevisao.Validar(sha, verificacoes);
         EventoRevisao abertura = new(agora, autor.Id, $"Abriu o PR no commit {sha}.", TipoEvento.Commit);
-        Revisao revisao = new(id, projetoId, autor.Id, titulo.Trim(), branch, destino, sha, agora,
-            resultados, [abertura], idExterno, url);
+
+        Revisao revisao = new(
+            Id: id,
+            ProjetoId: projetoId,
+            AutorId: autor.Id,
+            Titulo: titulo.Trim(),
+            Branch: branch,
+            Destino: destino,
+            Sha: sha,
+            AtualizadoEm: agora,
+            Verificacoes: resultados,
+            Historico: [abertura],
+            IdExterno: idExterno,
+            Url: url);
+
         ResultadosRevisao.Registrar(revisao);
         return revisao;
     }
 
     public static Revisao Encerrar(Revisao revisao, DateTimeOffset agora)
     {
-        if (revisao.Encerrada) return revisao;
+        if (revisao.Encerrada)
+        {
+            return revisao;
+        }
 
         EventoRevisao evento = new(agora, AutorSistema, "PR encerrado no repositório.", TipoEvento.Revisao);
+
         return revisao with
         {
             Encerrada = true,
@@ -53,12 +89,19 @@ internal static class FluxoRevisao
 
     // A troca de destino pode mudar o diff sem alterar o SHA.
     public static Revisao Reiniciar(
-        Revisao revisao, string sha, string destino, List<Verificacao> verificacoes, DateTimeOffset agora)
+        Revisao revisao,
+        string sha,
+        string destino,
+        List<Verificacao> verificacoes,
+        DateTimeOffset agora)
     {
         string motivo = revisao.Encerrada
             ? $"PR reaberto para {destino}."
             : $"Destino alterado de {revisao.Destino} para {destino}.";
-        EventoRevisao evento = new(agora, AutorSistema, $"{motivo} Nova revisão do commit {sha}.", TipoEvento.Revisao);
+
+        string texto = $"{motivo} Nova revisão do commit {sha}.";
+        EventoRevisao evento = new(agora, AutorSistema, texto, TipoEvento.Revisao);
+
         Revisao nova = revisao with
         {
             Encerrada = false,
@@ -69,73 +112,128 @@ internal static class FluxoRevisao
             Verificacoes = ResultadosRevisao.Validar(sha, verificacoes),
             Historico = [.. revisao.Historico, evento]
         };
+
         ResultadosRevisao.Registrar(nova);
         return nova;
     }
 
-    public static Revisao Revisar(Revisao revisao, string sha, List<Verificacao> verificacoes, DateTimeOffset agora)
+    public static Revisao Revisar(
+        Revisao revisao,
+        string sha,
+        List<Verificacao> verificacoes,
+        DateTimeOffset agora)
     {
-        string alteracao = revisao.Sha == sha ? $"Nova análise do commit {sha}." : $"Novo commit {sha}.";
+        string alteracao = revisao.Sha == sha
+            ? $"Nova análise do commit {sha}."
+            : $"Novo commit {sha}.";
+
         return Revisar(revisao, sha, verificacoes, agora, AutorSistema, alteracao);
     }
 
     private static Revisao Revisar(
-        Revisao revisao, string sha, List<Verificacao> verificacoes, DateTimeOffset agora, string autorId, string alteracao)
+        Revisao revisao,
+        string sha,
+        List<Verificacao> verificacoes,
+        DateTimeOffset agora,
+        string autorId,
+        string alteracao)
     {
         bool mesmoCommit = revisao.Sha == sha;
-        List<Verificacao> resultados = ResultadosRevisao.Validar(sha, verificacoes, mesmoCommit ? revisao.Verificacoes : []);
-        if (mesmoCommit && resultados.Count == revisao.Verificacoes.Count && resultados.All(revisao.Verificacoes.Contains))
+        Revisao? anteriorDoCommit = mesmoCommit ? revisao : null;
+        List<Verificacao> resultados = ResultadosRevisao.Validar(sha, verificacoes, anteriorDoCommit?.Verificacoes);
+
+        // O provedor pode reenviar os mesmos resultados em outra ordem.
+        if (mesmoCommit && MesmasVerificacoes(revisao.Verificacoes, resultados))
         {
             return revisao;
         }
 
         TipoEvento tipo = mesmoCommit ? TipoEvento.Revisao : TipoEvento.Commit;
         EventoRevisao evento = new(agora, autorId, alteracao, tipo);
-        Revisao revisaoAtualizada = revisao with
+
+        Revisao atualizada = revisao with
         {
             Sha = sha,
-            ExecucaoInvalidada = mesmoCommit ? revisao.ExecucaoInvalidada : null,
+            ExecucaoInvalidada = anteriorDoCommit?.ExecucaoInvalidada,
             AtualizadoEm = agora,
             Verificacoes = resultados,
             Historico = [.. revisao.Historico, evento]
         };
-        ResultadosRevisao.Registrar(revisaoAtualizada, mesmoCommit ? revisao : null);
-        return revisaoAtualizada;
+
+        ResultadosRevisao.Registrar(atualizada, anteriorDoCommit);
+        return atualizada;
     }
 
-    // O mesmo conjunto de ações orienta a interface e valida cada comando recebido.
-    public static IReadOnlyList<AcaoRevisao> AcoesDisponiveis(
-        Revisao revisao, AutorRevisao usuario, string? verificacaoId)
+    private static bool MesmasVerificacoes(List<Verificacao> anteriores, List<Verificacao> atuais)
     {
-        if (revisao.Encerrada) return [];
+        if (anteriores.Count != atuais.Count)
+        {
+            return false;
+        }
+
+        foreach (Verificacao verificacao in atuais)
+        {
+            if (!anteriores.Contains(verificacao))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // A interface e a API usam as mesmas permissões para cada ação.
+    public static IReadOnlyList<AcaoRevisao> AcoesDisponiveis(
+        Revisao revisao,
+        AutorRevisao usuario,
+        string? verificacaoId)
+    {
+        if (revisao.Encerrada)
+        {
+            return [];
+        }
 
         bool ehAutor = usuario.Id == revisao.AutorId;
-        bool local = revisao.IdExterno is null;
+        bool projetoLocal = revisao.IdExterno is null;
+
         if (verificacaoId is null)
         {
-            return local && ehAutor ? [AcaoRevisao.Commit] : [];
+            return projetoLocal && ehAutor ? [AcaoRevisao.Commit] : [];
         }
 
         Verificacao? verificacao = revisao.Verificacoes.Find(item => item.Id == verificacaoId);
-        if (verificacao is null) return [];
+        if (verificacao is null)
+        {
+            return [];
+        }
+
         if (verificacao.Id == RevisaoManual.Identificador)
         {
-            return !ehAutor && usuario.Administrador && RevisaoManual.AguardandoDecisao(verificacao)
-                ? [AcaoRevisao.Manual]
-                : [];
+            bool podeRevisar = usuario.Administrador && !ehAutor && RevisaoManual.AguardandoDecisao(verificacao);
+            return podeRevisar ? [AcaoRevisao.Manual] : [];
         }
 
         if (verificacao.Nivel == EstadoRevisao.Pendente)
         {
-            return local && (ehAutor || usuario.Administrador) ? [AcaoRevisao.TentarNovamente] : [];
-        }
-        if (!ehAutor)
-        {
-            return usuario.Administrador && verificacao.Resolucao == Resolucao.Solicitada
-                ? [AcaoRevisao.Aceitar, AcaoRevisao.Recusar]
-                : [];
+            bool podeRepetir = projetoLocal && (ehAutor || usuario.Administrador);
+            return podeRepetir ? [AcaoRevisao.TentarNovamente] : [];
         }
 
+        if (ehAutor)
+        {
+            return AcoesDoAutor(verificacao, projetoLocal);
+        }
+
+        if (usuario.Administrador && verificacao.Resolucao == Resolucao.Solicitada)
+        {
+            return [AcaoRevisao.Aceitar, AcaoRevisao.Recusar];
+        }
+
+        return [];
+    }
+
+    private static List<AcaoRevisao> AcoesDoAutor(Verificacao verificacao, bool projetoLocal)
+    {
         if (verificacao.Nivel == EstadoRevisao.Aprovado ||
             verificacao.Resolucao is Resolucao.Ignorada or Resolucao.Aceita)
         {
@@ -143,20 +241,35 @@ internal static class FluxoRevisao
         }
 
         List<AcaoRevisao> acoes = [];
-        if (verificacao.Nivel == EstadoRevisao.Aviso) acoes.Add(AcaoRevisao.Ignorar);
+
+        if (verificacao.Nivel == EstadoRevisao.Aviso)
+        {
+            acoes.Add(AcaoRevisao.Ignorar);
+        }
+
         if (verificacao.Nivel == EstadoRevisao.Bloqueado && verificacao.Resolucao != Resolucao.Solicitada)
         {
             acoes.Add(AcaoRevisao.Solicitar);
         }
-        if (local) acoes.Add(AcaoRevisao.Corrigir);
+
+        if (projetoLocal)
+        {
+            acoes.Add(AcaoRevisao.Corrigir);
+        }
+
         return acoes;
     }
 
     public static Revisao Aplicar(
-        Revisao revisao, AutorRevisao usuario, AcaoRevisao acao, string? verificacaoId,
-        string? motivo, DateTimeOffset agora)
+        Revisao revisao,
+        AutorRevisao usuario,
+        AcaoRevisao acao,
+        string? verificacaoId,
+        string? motivo,
+        DateTimeOffset agora)
     {
-        if (!AcoesDisponiveis(revisao, usuario, verificacaoId).Contains(acao))
+        IReadOnlyList<AcaoRevisao> permitidas = AcoesDisponiveis(revisao, usuario, verificacaoId);
+        if (!permitidas.Contains(acao))
         {
             throw new AcessoNegadoException();
         }
@@ -164,67 +277,123 @@ internal static class FluxoRevisao
         if (acao == AcaoRevisao.Commit)
         {
             string sha = RevisoesLocais.NovoSha(revisao.Sha);
-            return Revisar(revisao, sha, revisao.Verificacoes, agora, usuario.Id,
-                $"Enviou o commit {sha}. Nova revisão iniciada.");
+            string texto = $"Enviou o commit {sha}. Nova revisão iniciada.";
+            return Revisar(revisao, sha, revisao.Verificacoes, agora, usuario.Id, texto);
         }
 
         Verificacao verificacao = revisao.Verificacoes.Single(item => item.Id == verificacaoId);
-        if (acao is AcaoRevisao.Corrigir or AcaoRevisao.TentarNovamente)
+
+        if (acao == AcaoRevisao.TentarNovamente)
         {
-            bool novaTentativa = acao == AcaoRevisao.TentarNovamente;
-            string sha = novaTentativa ? revisao.Sha : RevisoesLocais.NovoSha(revisao.Sha);
-            string alteracao = novaTentativa
-                ? $"Reiniciou a análise de {verificacao.Origem} no commit {sha}."
-                : $"Enviou correção para {verificacao.Regra} no commit {sha}.";
-            return Revisar(revisao, sha, RevisoesLocais.Resolver(revisao, verificacao), agora, usuario.Id, alteracao);
+            List<Verificacao> resultados = RevisoesLocais.Resolver(revisao, verificacao);
+            string texto = $"Reiniciou a análise de {verificacao.Origem} no commit {revisao.Sha}.";
+            return Revisar(revisao, revisao.Sha, resultados, agora, usuario.Id, texto);
         }
-        return Decidir(revisao, usuario, acao, verificacao, motivo, agora);
+
+        if (acao == AcaoRevisao.Corrigir)
+        {
+            string sha = RevisoesLocais.NovoSha(revisao.Sha);
+            List<Verificacao> resultados = RevisoesLocais.Resolver(revisao, verificacao);
+            string texto = $"Enviou correção para {verificacao.Regra} no commit {sha}.";
+            return Revisar(revisao, sha, resultados, agora, usuario.Id, texto);
+        }
+
+        string? comentario = ValidarJustificativa(acao, motivo);
+        return Decidir(revisao, usuario, acao, verificacao, comentario, agora);
     }
 
-    private static Revisao Decidir(
-        Revisao revisao, AutorRevisao usuario, AcaoRevisao acao, Verificacao verificacao,
-        string? motivo, DateTimeOffset agora)
+    private static string? ValidarJustificativa(AcaoRevisao acao, string? motivo)
     {
-        string? comentario = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
-        if (comentario is null && acao != AcaoRevisao.Ignorar)
+        if (string.IsNullOrWhiteSpace(motivo))
         {
+            if (acao == AcaoRevisao.Ignorar)
+            {
+                return null;
+            }
+
             throw new RegraNegocioException("Informe uma justificativa para registrar a decisão.");
         }
-        if (comentario?.Length > LimiteMotivo)
+
+        string comentario = motivo.Trim();
+        if (comentario.Length > LimiteMotivo)
         {
             throw new RegraNegocioException($"Use até {LimiteMotivo} caracteres no comentário.");
         }
 
-        (Verificacao atualizada, string descricao) = acao switch
-        {
-            AcaoRevisao.Solicitar => (
-                verificacao with { Resolucao = Resolucao.Solicitada, Motivo = comentario, Decisao = null },
-                "Solicitou uma exceção"),
-            AcaoRevisao.Aceitar => (
-                verificacao with { Resolucao = Resolucao.Aceita, Decisao = comentario }, "Aprovou a exceção"),
-            AcaoRevisao.Recusar => (
-                verificacao with { Resolucao = Resolucao.Recusada, Decisao = comentario }, "Recusou a exceção"),
-            AcaoRevisao.Manual => (
-                verificacao with { Resolucao = Resolucao.Manual, Decisao = comentario }, "Concluiu a revisão humana"),
-            AcaoRevisao.Ignorar => (
-                verificacao with { Resolucao = Resolucao.Ignorada, Motivo = comentario }, "Ignorou o aviso"),
-            _ => throw new RegraNegocioException("Decisão inválida.")
-        };
+        return comentario;
+    }
 
-        TipoEvento tipo = acao switch
+    private static Revisao Decidir(
+        Revisao revisao,
+        AutorRevisao usuario,
+        AcaoRevisao acao,
+        Verificacao verificacao,
+        string? comentario,
+        DateTimeOffset agora)
+    {
+        Verificacao atualizada;
+        TipoEvento tipo;
+        string descricao;
+
+        switch (acao)
         {
-            AcaoRevisao.Ignorar => TipoEvento.Aviso,
-            AcaoRevisao.Manual => TipoEvento.Revisao,
-            _ => TipoEvento.Excecao
-        };
+            case AcaoRevisao.Solicitar:
+                atualizada = verificacao with
+                {
+                    Resolucao = Resolucao.Solicitada,
+                    Motivo = comentario,
+                    Decisao = null
+                };
+                tipo = TipoEvento.Excecao;
+                descricao = "Solicitou uma exceção";
+                break;
+
+            case AcaoRevisao.Aceitar:
+                atualizada = verificacao with { Resolucao = Resolucao.Aceita, Decisao = comentario };
+                tipo = TipoEvento.Excecao;
+                descricao = "Aprovou a exceção";
+                break;
+
+            case AcaoRevisao.Recusar:
+                atualizada = verificacao with { Resolucao = Resolucao.Recusada, Decisao = comentario };
+                tipo = TipoEvento.Excecao;
+                descricao = "Recusou a exceção";
+                break;
+
+            case AcaoRevisao.Manual:
+                atualizada = verificacao with { Resolucao = Resolucao.Manual, Decisao = comentario };
+                tipo = TipoEvento.Revisao;
+                descricao = "Concluiu a revisão humana";
+                break;
+
+            case AcaoRevisao.Ignorar:
+                atualizada = verificacao with { Resolucao = Resolucao.Ignorada, Motivo = comentario };
+                tipo = TipoEvento.Aviso;
+                descricao = "Ignorou o aviso";
+                break;
+
+            default:
+                throw new RegraNegocioException("Decisão inválida.");
+        }
+
         string texto = $"{descricao} · {verificacao.Regra} · {verificacao.Titulo} ({revisao.Sha}).";
-        EventoRevisao decisao = new(agora, usuario.Id, comentario is null ? texto : $"{texto} {comentario}", tipo, acao);
+        if (comentario is not null)
+        {
+            texto += $" {comentario}";
+        }
+
+        EventoRevisao decisao = new(agora, usuario.Id, texto, tipo, acao);
+        List<Verificacao> verificacoes = [.. revisao.Verificacoes];
+        int indice = verificacoes.IndexOf(verificacao);
+        verificacoes[indice] = atualizada;
+
         Revisao resultado = revisao with
         {
-            Verificacoes = revisao.Verificacoes.Select(item => item.Id == verificacao.Id ? atualizada : item).ToList(),
+            Verificacoes = verificacoes,
             Historico = [.. revisao.Historico, decisao],
             AtualizadoEm = agora
         };
+
         ResultadosRevisao.RegistrarAprovacao(resultado, revisao);
         return resultado;
     }

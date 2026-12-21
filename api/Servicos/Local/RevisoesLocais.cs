@@ -32,40 +32,91 @@ public static class RevisoesLocais
         new("refactor/estrutura-de-pedidos", "Reorganizar arquivos de pedidos", "ana", CodigosRegra.Compilacao)
     ];
 
-    public static IReadOnlyList<BranchRevisao> Branches { get; } =
-        Catalogo.Select(cenario => new BranchRevisao(cenario.Branch, cenario.Titulo, cenario.AutorId)).ToArray();
+    public static IReadOnlyList<BranchRevisao> Branches { get; } = ListarBranches();
 
-    public static IReadOnlyList<Revisao> CargaInicial(DateTimeOffset agora) => HistoricoLocal.Criar(agora);
+    private static IReadOnlyList<BranchRevisao> ListarBranches()
+    {
+        List<BranchRevisao> branches = [];
+        foreach (CenarioBranch cenario in Catalogo)
+        {
+            branches.Add(new BranchRevisao(cenario.Branch, cenario.Titulo, cenario.AutorId));
+        }
+
+        return branches.ToArray();
+    }
+
+    public static IReadOnlyList<Revisao> CargaInicial(DateTimeOffset agora)
+    {
+        return HistoricoLocal.Criar(agora);
+    }
 
     public static Revisao Criar(
-        int id, string projetoId, string branch, string titulo, AutorRevisao autor,
-        IReadOnlySet<string> regrasAtivas, DateTimeOffset agora)
+        int id,
+        string projetoId,
+        string branch,
+        string titulo,
+        AutorRevisao autor,
+        IReadOnlySet<string> regrasAtivas,
+        DateTimeOffset agora)
     {
         CenarioBranch cenario = ObterCenario(branch);
         if (autor.Id != cenario.AutorId)
         {
             throw new RegraNegocioException("O solicitante não é o autor desta branch.");
         }
+
         if (string.IsNullOrWhiteSpace(titulo) || titulo.Trim().Length > LimiteTitulo)
         {
             throw new RegraNegocioException($"Informe um título com até {LimiteTitulo} caracteres.");
         }
 
-        IEnumerable<string> ativas = cenario.Regras.Where(regra =>
-            regra is VerificacoesLocais.AnaliseInterrompida or RevisaoManual.Identificador || regrasAtivas.Contains(regra));
-        return Abrir(id, projetoId, branch, titulo, autor, ativas, agora);
+        List<string> regrasAplicaveis = [];
+        foreach (string regra in cenario.Regras)
+        {
+            bool falhaDeAnalise = regra is VerificacoesLocais.AnaliseInterrompida or RevisaoManual.Identificador;
+            if (falhaDeAnalise || regrasAtivas.Contains(regra))
+            {
+                regrasAplicaveis.Add(regra);
+            }
+        }
+
+        return Abrir(id, projetoId, branch, titulo, autor, regrasAplicaveis, agora);
     }
 
-    internal static CenarioBranch ObterCenario(string branch) =>
-        Catalogo.SingleOrDefault(item => item.Branch == branch)
-        ?? throw new RegraNegocioException("A branch escolhida não está disponível.");
+    internal static CenarioBranch ObterCenario(string branch)
+    {
+        foreach (CenarioBranch cenario in Catalogo)
+        {
+            if (cenario.Branch == branch)
+            {
+                return cenario;
+            }
+        }
+
+        throw new RegraNegocioException("A branch escolhida não está disponível.");
+    }
 
     internal static Revisao Abrir(
-        int id, string projetoId, string branch, string titulo, AutorRevisao autor,
-        IEnumerable<string> regras, DateTimeOffset agora)
+        int id,
+        string projetoId,
+        string branch,
+        string titulo,
+        AutorRevisao autor,
+        IEnumerable<string> regras,
+        DateTimeOffset agora)
     {
         List<Verificacao> verificacoes = VerificacoesLocais.GerarParaProjeto(projetoId, regras);
-        return FluxoRevisao.Criar(id, projetoId, autor, titulo, branch, DestinoPadrao, NovoSha(), verificacoes, agora);
+
+        return FluxoRevisao.Criar(
+            id,
+            projetoId,
+            autor,
+            titulo,
+            branch,
+            DestinoPadrao,
+            NovoSha(),
+            verificacoes,
+            agora);
     }
 
     internal static string NovoSha(string? anterior = null)
@@ -76,16 +127,34 @@ public static class RevisoesLocais
             sha = Guid.NewGuid().ToString("N")[..TamanhoShaCurto];
         }
         while (sha == anterior);
+
         return sha;
     }
 
     internal static List<Verificacao> Resolver(Revisao revisao, Verificacao verificacao)
     {
-        List<Verificacao> restantes = revisao.Verificacoes.Where(item => item.Id != verificacao.Id).ToList();
-        if (!restantes.Any(item => item.Origem == verificacao.Origem))
+        List<Verificacao> restantes = [];
+        bool mesmaOrigemTemOutrasVerificacoes = false;
+
+        foreach (Verificacao item in revisao.Verificacoes)
+        {
+            if (item.Id == verificacao.Id)
+            {
+                continue;
+            }
+
+            restantes.Add(item);
+            if (item.Origem == verificacao.Origem)
+            {
+                mesmaOrigemTemOutrasVerificacoes = true;
+            }
+        }
+
+        if (!mesmaOrigemTemOutrasVerificacoes)
         {
             restantes.Add(VerificacoesLocais.Aprovacao(verificacao.Origem));
         }
+
         return restantes;
     }
 }

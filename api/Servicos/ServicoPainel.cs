@@ -21,76 +21,190 @@ public sealed class ServicoPainel(
     ModoExecucao modo) : IServicoPainel
 {
     private const int LimiteEntregasRecentes = 50;
-    private Conta Usuario => sessao.Atual;
 
     public async Task<DadosPainelDTO> ObterAsync(CancellationToken token)
     {
-        List<Projeto> permitidos = await projetos.ListarComRegrasAsync(Usuario.TodosProjetos, Usuario.ProjetosIds, token);
-        string[] projetosIds = permitidos.Select(projeto => projeto.Id).ToArray();
-        string? autorId = Usuario.Perfil == Perfil.Solicitante ? Usuario.Id : null;
+        Conta usuario = sessao.Atual;
+        bool administradorGlobal = permissoes.EhAdministradorGlobal(usuario);
+
+        UsuarioPainelDTO usuarioPainel = new(
+            usuario.Id,
+            usuario.Nome,
+            usuario.Perfil,
+            administradorGlobal,
+            usuario.LeuAte);
+
+        List<Projeto> projetosPermitidos = await projetos.ListarComRegrasAsync(
+            usuario.TodosProjetos,
+            usuario.ProjetosIds,
+            token);
+
+        List<ProjetoPainelDTO> projetosPainel = [];
+        List<string> idsPermitidos = [];
+
+        foreach (Projeto projeto in projetosPermitidos)
+        {
+            projetosPainel.Add(MontarProjeto(projeto));
+            idsPermitidos.Add(projeto.Id);
+        }
+
+        string[] projetosIds = idsPermitidos.ToArray();
+        string? autorId = usuario.Perfil == Perfil.Solicitante ? usuario.Id : null;
+
         List<RegistroRevisao> registros = await revisoes.ListarAsync(projetosIds, autorId, token);
         Dictionary<string, Conta> contasPorId = await contas.ListarPorIdAsync(token);
+        List<RevisaoPainelDTO> revisoesPainel = [];
+
+        foreach (RegistroRevisao registro in registros.OrderByDescending(item => item.Revisao.AtualizadoEm))
+        {
+            revisoesPainel.Add(MontarRevisao(registro, contasPorId));
+        }
 
         return new DadosPainelDTO(
-            Usuario: new UsuarioPainelDTO(
-                Usuario.Id, Usuario.Nome, Usuario.Perfil, permissoes.EhAdministradorGlobal(Usuario), Usuario.LeuAte),
-            Projetos: permitidos.Select(MontarProjeto).ToArray(),
-            Revisoes: registros.OrderByDescending(registro => registro.Revisao.AtualizadoEm)
-                .Select(registro => MontarRevisao(registro, contasPorId)).ToArray(),
-            Contas: contasPorId.Values.Where(conta => PodeListar(conta, projetosIds))
-                .OrderBy(conta => conta.Nome).Select(conta => MontarConta(conta, projetosIds)).ToArray(),
+            Usuario: usuarioPainel,
+            Projetos: projetosPainel,
+            Revisoes: revisoesPainel,
+            Contas: ListarContas(contasPorId.Values, projetosIds, administradorGlobal),
             Branches: ListarBranches(contasPorId),
             Entregas: await ListarEntregasAsync(projetosIds, token));
     }
 
-    private bool PodeListar(Conta conta, string[] projetosIds) =>
-        conta.Id == Usuario.Id || permissoes.EhAdministradorGlobal(Usuario) ||
-        (Usuario.Perfil != Perfil.Solicitante && projetosIds.Any(id => permissoes.TemAcesso(conta, id)));
-
-    private ContaPainelDTO MontarConta(Conta conta, string[] projetosIds)
+    private List<ContaPainelDTO> ListarContas(
+        IEnumerable<Conta> cadastradas,
+        string[] projetosIds,
+        bool administradorGlobal)
     {
-        bool exibirCadastro = permissoes.EhAdministradorGlobal(Usuario);
-        return new ContaPainelDTO(
-            conta.Id, conta.Nome, conta.Perfil, conta.Ativo,
-            TodosProjetos: conta.TodosProjetos && Usuario.TodosProjetos,
-            ProjetosIds: projetosIds.Where(id => conta.TodosProjetos || conta.ProjetosIds.Contains(id)).ToArray(),
-            Email: exibirCadastro ? conta.Email : null,
-            GitLab: exibirCadastro ? conta.GitLab : null,
-            Bitbucket: exibirCadastro ? conta.Bitbucket : null,
-            Versao: exibirCadastro ? conta.Versao : null,
-            Local: modo.Local && conta.SenhaHash is null);
+        Conta usuario = sessao.Atual;
+        List<ContaPainelDTO> visiveis = [];
+
+        foreach (Conta conta in cadastradas.OrderBy(item => item.Nome))
+        {
+            if (!PodeListarConta(conta, projetosIds, administradorGlobal))
+            {
+                continue;
+            }
+
+            List<string> projetosDaConta = [];
+            foreach (string projetoId in projetosIds)
+            {
+                if (conta.TodosProjetos || conta.ProjetosIds.Contains(projetoId))
+                {
+                    projetosDaConta.Add(projetoId);
+                }
+            }
+
+            ContaPainelDTO dados = new(
+                Id: conta.Id,
+                Nome: conta.Nome,
+                Perfil: conta.Perfil,
+                Ativo: conta.Ativo,
+                TodosProjetos: conta.TodosProjetos && usuario.TodosProjetos,
+                ProjetosIds: projetosDaConta,
+                Email: administradorGlobal ? conta.Email : null,
+                GitLab: administradorGlobal ? conta.GitLab : null,
+                Bitbucket: administradorGlobal ? conta.Bitbucket : null,
+                Versao: administradorGlobal ? conta.Versao : null,
+                Local: modo.Local && conta.SenhaHash is null);
+
+            visiveis.Add(dados);
+        }
+
+        return visiveis;
+    }
+
+    private bool PodeListarConta(Conta conta, string[] projetosIds, bool administradorGlobal)
+    {
+        Conta usuario = sessao.Atual;
+        if (administradorGlobal || conta.Id == usuario.Id)
+        {
+            return true;
+        }
+
+        if (usuario.Perfil == Perfil.Solicitante)
+        {
+            return false;
+        }
+
+        foreach (string projetoId in projetosIds)
+        {
+            if (permissoes.TemAcesso(conta, projetoId))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private IReadOnlyList<BranchPainelDTO> ListarBranches(Dictionary<string, Conta> contasPorId)
     {
-        if (!modo.Local || Usuario.Perfil == Perfil.Gestor) return [];
+        Conta usuario = sessao.Atual;
+        if (!modo.Local || usuario.Perfil == Perfil.Gestor)
+        {
+            return [];
+        }
 
         List<BranchPainelDTO> disponiveis = [];
+
         foreach (BranchRevisao branch in RevisoesLocais.Branches)
         {
-            if (Usuario.Perfil != Perfil.Administrador && branch.AutorId != Usuario.Id) continue;
-            if (!contasPorId.TryGetValue(branch.AutorId, out Conta? autor)) continue;
-            if (!autor.Ativo || autor.Perfil == Perfil.Gestor) continue;
+            if (usuario.Perfil != Perfil.Administrador && branch.AutorId != usuario.Id)
+            {
+                continue;
+            }
+
+            if (!contasPorId.TryGetValue(branch.AutorId, out Conta? autor))
+            {
+                continue;
+            }
+
+            if (!autor.Ativo || autor.Perfil == Perfil.Gestor)
+            {
+                continue;
+            }
 
             disponiveis.Add(new BranchPainelDTO(branch.Branch, branch.Titulo, branch.AutorId, autor.Nome));
         }
+
         return disponiveis;
     }
 
-    private async Task<EntregaPainelDTO[]> ListarEntregasAsync(string[] projetosIds, CancellationToken token)
+    private async Task<IReadOnlyList<EntregaPainelDTO>> ListarEntregasAsync(
+        string[] projetosIds,
+        CancellationToken token)
     {
-        if (Usuario.Perfil != Perfil.Administrador) return [];
+        if (sessao.Atual.Perfil != Perfil.Administrador)
+        {
+            return [];
+        }
 
         List<Entrega> recentes = await entregas.ListarRecentesAsync(projetosIds, LimiteEntregasRecentes, token);
-        return recentes.Select(entrega => new EntregaPainelDTO(
-            entrega.Id, entrega.Tipo, entrega.Estado, entrega.ProjetoId, entrega.RevisaoId, entrega.IdExterno,
-            entrega.Tentativas, entrega.Erro, DateTime.SpecifyKind(entrega.CriadaEmUtc, DateTimeKind.Utc))).ToArray();
+        List<EntregaPainelDTO> entregasPainel = [];
+
+        foreach (Entrega entrega in recentes)
+        {
+            EntregaPainelDTO dados = new(
+                Id: entrega.Id,
+                Tipo: entrega.Tipo,
+                Estado: entrega.Estado,
+                ProjetoId: entrega.ProjetoId,
+                RevisaoId: entrega.RevisaoId,
+                IdExterno: entrega.IdExterno,
+                Tentativas: entrega.Tentativas,
+                Erro: entrega.Erro,
+                CriadaEmUtc: DateTime.SpecifyKind(entrega.CriadaEmUtc, DateTimeKind.Utc));
+
+            entregasPainel.Add(dados);
+        }
+
+        return entregasPainel;
     }
 
     private ProjetoPainelDTO MontarProjeto(Projeto projeto)
     {
-        bool podeAdministrar = permissoes.PodeAdministrar(Usuario, projeto.Id);
+        bool podeAdministrar = permissoes.PodeAdministrar(sessao.Atual, projeto.Id);
         ConexoesPainelDTO? conexoes = null;
+
         if (podeAdministrar && !projeto.Local)
         {
             conexoes = new ConexoesPainelDTO(
@@ -98,6 +212,22 @@ public sealed class ServicoPainel(
                 Ia: revisor.Configurado,
                 Pipeline: pipeline.ChaveConfigurada(projeto.Id),
                 Email: email.Configurado);
+        }
+
+        List<RegraPainelDTO> regras = [];
+
+        foreach (RegraProjeto regra in projeto.Regras.OrderBy(item => item.Codigo))
+        {
+            DefinicaoRegra definicao = CatalogoRegras.Obter(regra.Codigo);
+            RegraPainelDTO dados = new(
+                Codigo: regra.Codigo,
+                Titulo: definicao.Titulo,
+                Origem: definicao.Origem.ToString(),
+                Bloqueante: definicao.Bloqueante,
+                Ativa: regra.Ativa,
+                Descricao: regra.Descricao);
+
+            regras.Add(dados);
         }
 
         return new ProjetoPainelDTO(
@@ -112,32 +242,14 @@ public sealed class ServicoPainel(
             PodeAdministrar: podeAdministrar,
             EmailResponsavel: podeAdministrar ? projeto.EmailResponsavel : null,
             Conexoes: conexoes,
-            Regras: projeto.Regras.OrderBy(regra => regra.Codigo).Select(MontarRegra).ToArray());
-    }
-
-    private static RegraPainelDTO MontarRegra(RegraProjeto regra)
-    {
-        DefinicaoRegra definicao = CatalogoRegras.Obter(regra.Codigo);
-        return new RegraPainelDTO(regra.Codigo, definicao.Titulo, definicao.Origem.ToString(),
-            definicao.Bloqueante, regra.Ativa, regra.Descricao);
+            Regras: regras);
     }
 
     private RevisaoPainelDTO MontarRevisao(RegistroRevisao registro, Dictionary<string, Conta> contasPorId)
     {
         Revisao revisao = registro.Revisao;
         SituacaoRevisao situacao = SituacaoRevisao.Calcular(revisao);
-        AutorRevisao usuario = permissoes.ObterAutor(Usuario);
-        IReadOnlyList<AcaoRevisao> Acoes(string? verificacaoId) => Usuario.Perfil == Perfil.Gestor
-            ? [] : FluxoRevisao.AcoesDisponiveis(revisao, usuario, verificacaoId);
-
-        VerificacaoPainelDTO[] verificacoes = revisao.Verificacoes.Select(item => new VerificacaoPainelDTO(
-            item.Id, item.Origem.ToString(), item.Nivel, item.Regra, item.Titulo, item.Detalhe,
-            item.Arquivo, item.Linha, item.Sugestao, item.Resolucao, item.Motivo, item.Decisao,
-            Acoes(item.Id), revisao.IdExterno is null ? VerificacoesLocais.Trecho(revisao, item) : item.Codigo)).ToArray();
-
-        EventoPainelDTO[] historico = revisao.Historico.Select((evento, indice) => new EventoPainelDTO(
-            evento.Em, evento.Autor, evento.Tipo, TextoDoEvento(revisao.Historico, indice), evento.Acao,
-            NomeAutor: contasPorId.GetValueOrDefault(evento.Autor)?.Nome ?? "ReviewHub")).ToArray();
+        AutorRevisao usuario = permissoes.ObterAutor(sessao.Atual);
 
         return new RevisaoPainelDTO(
             Id: revisao.Id,
@@ -156,32 +268,115 @@ public sealed class ServicoPainel(
             EstadoIa: situacao.EstadoIa,
             TemSolicitacao: situacao.TemSolicitacao,
             Versao: registro.Versao,
-            Acoes: Acoes(null),
-            Verificacoes: verificacoes,
-            Historico: historico,
+            Acoes: ListarAcoes(revisao, usuario),
+            Verificacoes: MontarVerificacoes(revisao, usuario),
+            Historico: MontarHistorico(revisao.Historico, contasPorId),
             Encerrada: revisao.Encerrada);
+    }
+
+    private IReadOnlyList<AcaoRevisao> ListarAcoes(
+        Revisao revisao,
+        AutorRevisao usuario,
+        string? verificacaoId = null)
+    {
+        if (sessao.Atual.Perfil == Perfil.Gestor)
+        {
+            return [];
+        }
+
+        return FluxoRevisao.AcoesDisponiveis(revisao, usuario, verificacaoId);
+    }
+
+    private List<VerificacaoPainelDTO> MontarVerificacoes(Revisao revisao, AutorRevisao usuario)
+    {
+        List<VerificacaoPainelDTO> verificacoes = [];
+
+        foreach (Verificacao item in revisao.Verificacoes)
+        {
+            string? codigo = item.Codigo;
+            if (revisao.IdExterno is null)
+            {
+                codigo = VerificacoesLocais.Trecho(revisao, item);
+            }
+
+            VerificacaoPainelDTO dados = new(
+                Id: item.Id,
+                Origem: item.Origem.ToString(),
+                Nivel: item.Nivel,
+                Regra: item.Regra,
+                Titulo: item.Titulo,
+                Detalhe: item.Detalhe,
+                Arquivo: item.Arquivo,
+                Linha: item.Linha,
+                Sugestao: item.Sugestao,
+                Resolucao: item.Resolucao,
+                Motivo: item.Motivo,
+                Decisao: item.Decisao,
+                Acoes: ListarAcoes(revisao, usuario, item.Id),
+                Codigo: codigo);
+
+            verificacoes.Add(dados);
+        }
+
+        return verificacoes;
+    }
+
+    private static List<EventoPainelDTO> MontarHistorico(
+        IReadOnlyList<EventoRevisao> historico,
+        Dictionary<string, Conta> contasPorId)
+    {
+        List<EventoPainelDTO> eventos = [];
+
+        for (int indice = 0; indice < historico.Count; indice++)
+        {
+            EventoRevisao evento = historico[indice];
+            Conta? autor = contasPorId.GetValueOrDefault(evento.Autor);
+
+            EventoPainelDTO dados = new(
+                Em: evento.Em,
+                Autor: evento.Autor,
+                Tipo: evento.Tipo,
+                Texto: TextoDoEvento(historico, indice),
+                Acao: evento.Acao,
+                NomeAutor: autor?.Nome ?? "ReviewHub");
+
+            eventos.Add(dados);
+        }
+
+        return eventos;
     }
 
     // Versões anteriores chamavam toda aprovação de automática. Preserve o registro original.
     private static string TextoDoEvento(IReadOnlyList<EventoRevisao> historico, int indice)
     {
-        EventoRevisao evento = historico[indice];
         const string prefixo = "PR aprovado automaticamente no commit ";
-        if (indice == 0 || evento.Tipo != TipoEvento.Aprovacao ||
+        EventoRevisao evento = historico[indice];
+
+        if (indice == 0 ||
+            evento.Tipo != TipoEvento.Aprovacao ||
             !evento.Texto.StartsWith(prefixo, StringComparison.Ordinal))
         {
             return evento.Texto;
         }
 
         EventoRevisao anterior = historico[indice - 1];
-        if (anterior.Em != evento.Em) return evento.Texto;
+
+        if (anterior.Em != evento.Em)
+        {
+            return evento.Texto;
+        }
 
         string commit = evento.Texto[prefixo.Length..];
-        return anterior.Acao switch
+        switch (anterior.Acao)
         {
-            AcaoRevisao.Aceitar => $"PR aprovado após exceção aceita no commit {commit}",
-            AcaoRevisao.Ignorar => $"PR aprovado após aviso ignorado no commit {commit}",
-            _ => evento.Texto
-        };
+            case AcaoRevisao.Aceitar:
+                return $"PR aprovado após exceção aceita no commit {commit}";
+
+            case AcaoRevisao.Ignorar:
+                return $"PR aprovado após aviso ignorado no commit {commit}";
+
+            default:
+                return evento.Texto;
+        }
     }
 }
